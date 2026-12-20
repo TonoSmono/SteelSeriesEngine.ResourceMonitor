@@ -65,6 +65,10 @@ dotnet run --project src/SteelSeriesEngine.ResourceMonitor.App/SteelSeriesEngine
 
 The legacy `v0.0.1` build used `LibreHardwareMonitorLib 0.9.4`, which bundled the old `WinRing0` kernel driver (`CVE-2020-14979`) commonly flagged by Windows Defender as `VulnerableDriver:WinNT/Winring0` or `Trojan:Win32/Vigorf.A`. Starting with **`v1.0.0`**, this project uses **`LibreHardwareMonitorLib 0.9.6`** (removing the vulnerable `WinRing0` driver in favor of PawnIO support). All source code is open and all release binaries are built directly via GitHub Actions with published SHA-256 checksums.
 
+## Disclaimer
+
+This is an independent, unofficial open-source project and is **not** affiliated with, endorsed by, sponsored by, or officially connected to **SteelSeries ApS** in any way. **SteelSeries**, **SteelSeries GG**, **GameSense**, **Apex**, **Arctis**, and **Rival** are registered trademarks or trademarks of **SteelSeries ApS** (and/or its parent company GN Group). All other product names, logos, and brands (including NVIDIA, AMD, Intel, and Microsoft Windows) are the property of their respective owners and are used strictly for compatibility and identification purposes via the publicly documented SteelSeries GameSense SDK.
+
 ## License
 
 MIT License — see [LICENSE.txt](LICENSE.txt) for details.
