@@ -126,7 +126,7 @@ public sealed class GameSenseClient : IGameSenseClient
             var metadata = new Dictionary<string, object>
             {
                 ["game"] = GameName,
-                ["game_display_name"] = "SteelSeriesEngine.ResourceMonitor",
+                ["game_display_name"] = "Resource Monitor",
                 ["developer"] = "MM",
                 ["deinitialize_timer_length_ms"] = 15000
             };

@@ -2,8 +2,11 @@
 
 A **.NET 10 (WPF)** Windows desktop application with System Tray support that monitors system telemetry and renders customizable layouts directly onto the OLED display of compatible SteelSeries devices (default: **Apex Pro `128×40`**) via the SteelSeries GG (GameSense) API.
 
+This is a fork of [mmadej20/SteelSeriesEngine.ResourceMonitor](https://github.com/mmadej20/SteelSeriesEngine.ResourceMonitor) that adds English, Ukrainian and Polish interface languages, a package with the PawnIO setup and a number of fixes.
+
 ## Features
 
+- **Interface Languages**: English, Ukrainian and Polish, switched in Settings without a restart (system language by default).
 - **Graphical Editor with 1:1 Live OLED Preview**: Every layout, metric, or style change immediately updates both the in-app pixel-perfect preview and the physical OLED display.
 - **Unlimited Rotating Screens**: Add, duplicate, reorder, enable/disable screens, configure per-screen or global rotation intervals, pause rotation, or pin the currently edited screen.
 - **6 Crisp 1-bit Bitmap OLED Layouts (`image-data-128x40`)**:
@@ -29,7 +32,7 @@ A **.NET 10 (WPF)** Windows desktop application with System Tray support that mo
 ## Requirements
 
 - Windows 10 / 11 (x64); the PawnIO driver needs Windows 10 version 1809 or later
-- [SteelSeries GG](https://steelseries.com/gg) running with an OLED-equipped device (e.g., Apex Pro, Apex 7, Apex 5, Arctis Nova Pro), with *SteelSeriesEngine.ResourceMonitor* switched on in the Engine apps list (the entry appears after the first start)
+- [SteelSeries GG](https://steelseries.com/gg) running with an OLED-equipped device (e.g., Apex Pro, Apex 7, Apex 5, Arctis Nova Pro), with *Resource Monitor* switched on in the Engine apps list (the entry appears after the first start)
 
 | Component | Needed for | `-standalone.zip` | Lightweight `.zip` |
 |---|---|---|---|
@@ -41,11 +44,11 @@ Without PawnIO and administrator rights the app still shows CPU load, GPU, RAM a
 
 ## Download & Installation
 
-Download the latest release from the [Releases](https://github.com/mmadej20/SteelSeriesEngine.ResourceMonitor/releases) page:
+Download the latest release from the [Releases](https://github.com/TonoSmono/SteelSeriesEngine.ResourceMonitor/releases) page:
 
 - **`*-win-x64-standalone.zip`** — everything included: self-contained executable (no .NET runtime installation required) and the official PawnIO setup, started with the *Install PawnIO* button in the app
 - **`*-win-x64.zip`** — lightweight executable without either (requires .NET 10 Desktop Runtime; install PawnIO separately for CPU temperature)
-- **`SHA256SUMS.txt`** — SHA-256 checksums generated automatically in GitHub Actions
+- **`SHA256SUMS.txt`** — SHA-256 checksums of both archives
 
 Configuration is saved automatically to `%AppData%\SteelSeriesEngine.ResourceMonitor\config.json`.
 
@@ -73,7 +76,7 @@ dotnet run --project src/SteelSeriesEngine.ResourceMonitor.App/SteelSeriesEngine
 
 ## Security & Antivirus Note (Windows Defender)
 
-The legacy `v0.0.1` build used `LibreHardwareMonitorLib 0.9.4`, which bundled the old `WinRing0` kernel driver (`CVE-2020-14979`) commonly flagged by Windows Defender as `VulnerableDriver:WinNT/Winring0` or `Trojan:Win32/Vigorf.A`. Starting with **`v1.0.0`**, this project uses **`LibreHardwareMonitorLib 0.9.6`** (removing the vulnerable `WinRing0` driver in favor of PawnIO support). All source code is open and all release binaries are built directly via GitHub Actions with published SHA-256 checksums.
+The legacy `v0.0.1` build used `LibreHardwareMonitorLib 0.9.4`, which bundled the old `WinRing0` kernel driver (`CVE-2020-14979`) commonly flagged by Windows Defender as `VulnerableDriver:WinNT/Winring0` or `Trojan:Win32/Vigorf.A`. Starting with **`v1.0.0`**, this project uses **`LibreHardwareMonitorLib 0.9.6`** (removing the vulnerable `WinRing0` driver in favor of PawnIO support). All source code is open, and release packages are built with `scripts/package.ps1` and published with SHA-256 checksums.
 
 ## Disclaimer
 
