@@ -103,8 +103,8 @@
   <data name="Dialog_ResetConfirm" xml:space="preserve"><value>Restore all screens and settings to their defaults?</value></data>
   <data name="Dialog_ResetTitle" xml:space="preserve"><value>Restore defaults</value></data>
   <data name="Tray_Open" xml:space="preserve"><value>Open {0}</value></data>
-  <data name="Tray_Pause" xml:space="preserve"><value>Pause rotation</value></data>
-  <data name="Tray_Resume" xml:space="preserve"><value>Resume rotation</value></data>
+  <data name="Tray_Pause" xml:space="preserve"><value>Pause</value></data>
+  <data name="Tray_Resume" xml:space="preserve"><value>Resume</value></data>
   <data name="Tray_Next" xml:space="preserve"><value>Next screen</value></data>
   <data name="Tray_Previous" xml:space="preserve"><value>Previous screen</value></data>
   <data name="Tray_Exit" xml:space="preserve"><value>Exit</value></data>

@@ -103,8 +103,8 @@
   <data name="Dialog_ResetConfirm" xml:space="preserve"><value>Przywrócić wszystkie ekrany i ustawienia do wartości domyślnych?</value></data>
   <data name="Dialog_ResetTitle" xml:space="preserve"><value>Przywróć domyślne</value></data>
   <data name="Tray_Open" xml:space="preserve"><value>Otwórz {0}</value></data>
-  <data name="Tray_Pause" xml:space="preserve"><value>Wstrzymaj rotację</value></data>
-  <data name="Tray_Resume" xml:space="preserve"><value>Wznów rotację</value></data>
+  <data name="Tray_Pause" xml:space="preserve"><value>Wstrzymaj</value></data>
+  <data name="Tray_Resume" xml:space="preserve"><value>Wznów</value></data>
   <data name="Tray_Next" xml:space="preserve"><value>Następny ekran</value></data>
   <data name="Tray_Previous" xml:space="preserve"><value>Poprzedni ekran</value></data>
   <data name="Tray_Exit" xml:space="preserve"><value>Zakończ</value></data>

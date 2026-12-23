@@ -30,6 +30,8 @@ public partial class App : Application
             return;
         }
 
+        ComboBoxWheelGuard.Register();
+
         _viewModel = new MainViewModel();
         _trayService = new TrayIconService();
         _mainWindow = new MainWindow(_viewModel);

@@ -103,8 +103,8 @@
   <data name="Dialog_ResetConfirm" xml:space="preserve"><value>Скинути всі екрани й налаштування до стандартних?</value></data>
   <data name="Dialog_ResetTitle" xml:space="preserve"><value>Скинути налаштування</value></data>
   <data name="Tray_Open" xml:space="preserve"><value>Відкрити {0}</value></data>
-  <data name="Tray_Pause" xml:space="preserve"><value>Призупинити ротацію</value></data>
-  <data name="Tray_Resume" xml:space="preserve"><value>Відновити ротацію</value></data>
+  <data name="Tray_Pause" xml:space="preserve"><value>Призупинити</value></data>
+  <data name="Tray_Resume" xml:space="preserve"><value>Продовжити</value></data>
   <data name="Tray_Next" xml:space="preserve"><value>Наступний екран</value></data>
   <data name="Tray_Previous" xml:space="preserve"><value>Попередній екран</value></data>
   <data name="Tray_Exit" xml:space="preserve"><value>Вийти</value></data>

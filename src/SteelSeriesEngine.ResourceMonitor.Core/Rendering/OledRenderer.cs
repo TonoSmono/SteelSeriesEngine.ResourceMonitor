@@ -100,6 +100,16 @@ public sealed class OledRenderer
         return (FormatSlotLine(0), FormatSlotLine(1));
     }
 
+    /// <summary>Approximates how SteelSeries GG draws the two text lines, so the preview matches text mode.</summary>
+    public PixelCanvas RenderTextPreview(OledDeviceSpec deviceSpec, string line1, string line2)
+    {
+        var canvas = new PixelCanvas(deviceSpec.Width, deviceSpec.Height);
+        int x = Math.Clamp(canvas.Width - 2 - PixelFont5x7.MeasureWidth(line1.Length > line2.Length ? line1 : line2), 2, 20);
+        PixelFont5x7.DrawText(canvas, x, canvas.Height / 2 - 9, line1);
+        PixelFont5x7.DrawText(canvas, x, canvas.Height / 2 + 2, line2);
+        return canvas;
+    }
+
     public static string FormatAlertDetail(AlertStatus alert, TemperatureUnit unit)
     {
         if (unit == TemperatureUnit.Fahrenheit)
