@@ -196,4 +196,6 @@
   <data name="Settings_Import" xml:space="preserve"><value>Importuj JSON</value></data>
   <data name="Settings_Reset" xml:space="preserve"><value>Przywróć domyślne</value></data>
   <data name="App_AlreadyRunning" xml:space="preserve"><value>Inna kopia aplikacji już działa i nie odpowiada. Zamknij ją w zasobniku lub Menedżerze zadań i spróbuj ponownie.</value></data>
+  <data name="Preview_TextModeHint" xml:space="preserve"><value>Włączony tryb tekstowy: układy, paski i ikony nie są pokazywane na OLED.</value></data>
+  <data name="Preview_EnableGraphics" xml:space="preserve"><value>Włącz grafikę</value></data>
 </root>

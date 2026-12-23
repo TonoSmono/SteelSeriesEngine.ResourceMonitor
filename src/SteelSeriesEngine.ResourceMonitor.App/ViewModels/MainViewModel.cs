@@ -124,7 +124,10 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
     // General Settings (two-way bound)
     [ObservableProperty] private string _selectedLanguage = SystemLanguage;
     [ObservableProperty] private OledDeviceProfile _deviceProfile;
-    [ObservableProperty] private OledRenderMode _renderMode;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsTextMode))]
+    private OledRenderMode _renderMode;
+    public bool IsTextMode => RenderMode == OledRenderMode.TextFallback;
     [ObservableProperty] private int _refreshIntervalMs;
     [ObservableProperty] private bool _useGlobalScreenDuration;
     [ObservableProperty] private int _globalScreenDurationSeconds;
@@ -517,6 +520,9 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
         }
         _ = _scheduler.ForceRenderOnceAsync();
     }
+
+    [RelayCommand]
+    private void EnableGraphics() => RenderMode = OledRenderMode.Bitmap;
 
     // Commands — Screen management
     [RelayCommand]

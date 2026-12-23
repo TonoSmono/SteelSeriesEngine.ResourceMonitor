@@ -94,6 +94,7 @@
                         <RowDefinition Height="Auto"/>
                         <RowDefinition Height="Auto"/>
                         <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
                     </Grid.RowDefinitions>
 
                     <StackPanel Grid.Row="0" Orientation="Horizontal" VerticalAlignment="Center">
@@ -114,6 +115,12 @@
                         <TextBlock Text="{loc:Loc Preview_NextChange}" Style="{StaticResource MutedText}" Margin="0,0,4,0"/>
                         <TextBlock Text="{Binding SecondsRemainingText}" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" FontSize="12"/>
                     </StackPanel>
+
+                    <DockPanel Grid.Row="4" Margin="0,4,0,0" Visibility="{Binding IsTextMode, Converter={StaticResource BoolToVis}}">
+                        <Button DockPanel.Dock="Right" Content="{loc:Loc Preview_EnableGraphics}" Style="{StaticResource AccentButton}"
+                                Command="{Binding EnableGraphicsCommand}" Margin="12,0,0,0" VerticalAlignment="Center"/>
+                        <TextBlock Text="{loc:Loc Preview_TextModeHint}" TextWrapping="Wrap" FontSize="12" Foreground="#FBBF24" VerticalAlignment="Center"/>
+                    </DockPanel>
 
                     <WrapPanel Grid.Row="3">
                         <Button Content="{loc:Loc Preview_Previous}" Command="{Binding PreviousScreenCommand}" Margin="0,0,8,6"/>
