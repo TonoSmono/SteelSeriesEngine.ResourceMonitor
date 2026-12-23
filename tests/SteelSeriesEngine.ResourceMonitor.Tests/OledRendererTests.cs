@@ -42,6 +42,32 @@ public sealed class OledRendererTests
     }
 
     [Theory]
+    [InlineData(MetricType.RamUsedTotal, 17.3 / 32)]
+    [InlineData(MetricType.RamUsedGb, 17.3 / 32)]
+    [InlineData(MetricType.RamPercent, 0.54)]
+    [InlineData(MetricType.GpuVramUsed, 0.5)]
+    [InlineData(MetricType.CpuTemp, 0.62)]
+    [InlineData(MetricType.CpuClock, 4.85 / 6)]
+    [InlineData(MetricType.CpuPower, 65.0 / 150)]
+    [InlineData(MetricType.NetworkDownload, 0.8)] // no known maximum: headroom above the peak
+    public void Sparkline_SteadyValueFillsItsShareOfTheGraph(MetricType metric, double expectedShare)
+    {
+        var cfg = ConfigPresets.CreateDefault();
+        var snapshot = CreateSampleSnapshot();
+        var history = new MetricHistoryStore();
+        for (int i = 0; i < 20; i++)
+            history.AddSample(MetricFormatter.GetHistoryKey(metric), MetricFormatter.Resolve(snapshot, metric, cfg).NumericValue!.Value);
+        var screen = new ScreenConfig { Layout = LayoutTemplate.Sparkline, Slots = [new WidgetSlotConfig { PrimaryMetric = metric }] };
+
+        var canvas = new OledRenderer().RenderScreen(screen, snapshot, history, cfg, OledDeviceSpec.FromProfile(OledDeviceProfile.ApexPro_128x40),
+            snapshot.EvaluateTemperatureAlert(cfg.TemperatureAlert), false);
+
+        const int top = 11, height = 27; // inside of the graph frame
+        int filled = Enumerable.Range(top, height).Count(y => canvas.GetPixelRaw(64, y));
+        Assert.InRange(filled / (double)height, expectedShare - 0.05, expectedShare + 0.05);
+    }
+
+    [Theory]
     [InlineData(LayoutTemplate.TwoLines)]
     [InlineData(LayoutTemplate.ThreeLines)]
     [InlineData(LayoutTemplate.Grid2x2)]

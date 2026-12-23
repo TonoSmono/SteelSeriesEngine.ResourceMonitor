@@ -375,20 +375,14 @@ public sealed class OledRenderer
         string historyKey = MetricFormatter.GetHistoryKey(slot.PrimaryMetric, slot.CustomSensorId);
         double[] samples = history.GetSamples(historyKey);
 
-        double? fixedMax = slot.PrimaryMetric is MetricType.CpuLoad
-            or MetricType.GpuLoad
-            or MetricType.GpuVramPercent
-            or MetricType.GpuFanPercent
-            or MetricType.RamPercent
-            or MetricType.StorageActivity
-            or MetricType.StorageFreePercent
-            or MetricType.BatteryPercent
-            ? 100.0
-            : null;
+        // A known maximum keeps the height meaningful; a value above it still raises the scale
+        double? graphMax = MetricFormatter.GetGraphMaximum(snapshot, slot.PrimaryMetric, config, slot.CustomSensorId);
+        if (graphMax.HasValue && samples.Length > 0)
+            graphMax = Math.Max(graphMax.Value, samples.Max());
 
         int graphY = 10;
         int graphH = canvas.Height - graphY - 1;
-        canvas.DrawSparkline(1, graphY, canvas.Width - 2, graphH, samples, slot.SparklineStyle, fixedMax);
+        canvas.DrawSparkline(1, graphY, canvas.Width - 2, graphH, samples, slot.SparklineStyle, graphMax);
     }
 
     private static void RenderHeroSingle(PixelCanvas canvas, ScreenConfig screen, HardwareSnapshot snapshot, AppConfig config)

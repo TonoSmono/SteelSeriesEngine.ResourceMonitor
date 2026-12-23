@@ -10,6 +10,13 @@ public readonly record struct FormattedMetric(
 
 public static class MetricFormatter
 {
+    // Values that fill a progress bar and, unless exceeded, the height of a graph
+    private const double MaxTempC = 100, MaxHotSpotTempC = 110, MaxStorageTempC = 80, MaxMotherboardTempC = 80;
+    private const double MaxCpuGhz = 6, MaxFanRpm = 3000;
+
+    // No bar is drawn for power: typical limits, used by graphs only
+    private const double MaxCpuWatts = 150, MaxGpuWatts = 300;
+
     public static FormattedMetric Resolve(
         HardwareSnapshot snapshot,
         MetricType metric,
@@ -31,7 +38,7 @@ public static class MetricFormatter
                 return FormatPercent(snapshot.CpuLoadPercent, numFmt);
 
             case MetricType.CpuTemp:
-                return FormatTemperature(snapshot.CpuTempC, config.TemperatureUnit, numFmt, 100);
+                return FormatTemperature(snapshot.CpuTempC, config.TemperatureUnit, numFmt, MaxTempC);
 
             case MetricType.CpuClock:
                 if (!snapshot.CpuClockMhz.HasValue) return Missing();
@@ -39,7 +46,7 @@ public static class MetricFormatter
                 return new(
                     compact ? $"{ghz.ToString("0.0", inv)}G" : $"{ghz.ToString("0.00", inv)}GHz",
                     ghz,
-                    Math.Clamp(ghz / 6.0 * 100.0, 0, 100));
+                    Math.Clamp(ghz / MaxCpuGhz * 100.0, 0, 100));
 
             case MetricType.CpuPower:
                 return FormatWatts(snapshot.CpuPowerWatts, numFmt);
@@ -48,10 +55,10 @@ public static class MetricFormatter
                 return FormatPercent(snapshot.GpuLoadPercent, numFmt);
 
             case MetricType.GpuTemp:
-                return FormatTemperature(snapshot.GpuTempC, config.TemperatureUnit, numFmt, 100);
+                return FormatTemperature(snapshot.GpuTempC, config.TemperatureUnit, numFmt, MaxTempC);
 
             case MetricType.GpuHotSpotTemp:
-                return FormatTemperature(snapshot.GpuHotSpotTempC, config.TemperatureUnit, numFmt, 110);
+                return FormatTemperature(snapshot.GpuHotSpotTempC, config.TemperatureUnit, numFmt, MaxHotSpotTempC);
 
             case MetricType.GpuVramUsed:
                 if (!snapshot.GpuVramUsedMb.HasValue) return Missing();
@@ -102,7 +109,7 @@ public static class MetricFormatter
                 return FormatNetworkSpeed(snapshot.NetworkUploadBytesPerSec, config.NetworkSpeedUnit, compact);
 
             case MetricType.StorageTemp:
-                return FormatTemperature(snapshot.StorageTempC, config.TemperatureUnit, numFmt, 80);
+                return FormatTemperature(snapshot.StorageTempC, config.TemperatureUnit, numFmt, MaxStorageTempC);
 
             case MetricType.StorageActivity:
                 return FormatPercent(snapshot.StorageActivityPercent, numFmt);
@@ -111,7 +118,7 @@ public static class MetricFormatter
                 return FormatPercent(snapshot.StorageFreePercent, numFmt);
 
             case MetricType.MotherboardTemp:
-                return FormatTemperature(snapshot.MotherboardTempC, config.TemperatureUnit, numFmt, 80);
+                return FormatTemperature(snapshot.MotherboardTempC, config.TemperatureUnit, numFmt, MaxMotherboardTempC);
 
             case MetricType.FanRpm:
                 return FormatRpm(snapshot.PrimaryFanRpm, compact);
@@ -147,6 +154,39 @@ public static class MetricFormatter
             ? $"custom:{customSensorId ?? string.Empty}"
             : metric.ToString();
 
+    /// <summary>
+    /// The value drawn at the top of a history graph, in the same unit as <see cref="FormattedMetric.NumericValue"/>:
+    /// total memory for used memory, 100 for percentages and so on. Null if the metric has no known maximum
+    /// (for example network speed), then the graph adapts to its own samples.
+    /// </summary>
+    public static double? GetGraphMaximum(HardwareSnapshot snapshot, MetricType metric, AppConfig config, string? customSensorId = null) => metric switch
+    {
+        MetricType.CpuLoad or MetricType.GpuLoad or MetricType.GpuVramPercent or MetricType.GpuFanPercent
+            or MetricType.RamPercent or MetricType.StorageActivity or MetricType.StorageFreePercent
+            or MetricType.BatteryPercent => 100,
+        MetricType.RamUsedGb or MetricType.RamUsedTotal => snapshot.RamTotalGb,
+        MetricType.GpuVramUsed => snapshot.GpuVramTotalMb / 1024.0,
+        MetricType.CpuTemp or MetricType.GpuTemp => ToUnit(MaxTempC, config.TemperatureUnit),
+        MetricType.GpuHotSpotTemp => ToUnit(MaxHotSpotTempC, config.TemperatureUnit),
+        MetricType.StorageTemp => ToUnit(MaxStorageTempC, config.TemperatureUnit),
+        MetricType.MotherboardTemp => ToUnit(MaxMotherboardTempC, config.TemperatureUnit),
+        MetricType.CpuClock => MaxCpuGhz,
+        MetricType.CpuPower => MaxCpuWatts,
+        MetricType.GpuPower => MaxGpuWatts,
+        MetricType.FanRpm or MetricType.GpuFanRpm => MaxFanRpm,
+        MetricType.CustomSensor => snapshot.FindSensor(customSensorId)?.SensorType switch
+        {
+            "Load" or "Level" or "Control" => 100,
+            "Temperature" => MaxTempC,
+            "Fan" => MaxFanRpm,
+            _ => null
+        },
+        _ => null
+    };
+
+    private static double ToUnit(double tempC, TemperatureUnit unit) =>
+        unit == TemperatureUnit.Fahrenheit ? tempC * 9.0 / 5.0 + 32.0 : tempC;
+
     private static FormattedMetric Missing() => new("--", null, null);
 
     private static FormattedMetric FormatPercent(float? value, string numFmt)
@@ -159,9 +199,7 @@ public static class MetricFormatter
     private static FormattedMetric FormatTemperature(float? tempC, TemperatureUnit unit, string numFmt, double maxBarC)
     {
         if (!tempC.HasValue || tempC.Value <= 0.1f) return Missing();
-        double val = unit == TemperatureUnit.Fahrenheit
-            ? tempC.Value * 9.0 / 5.0 + 32.0
-            : tempC.Value;
+        double val = ToUnit(tempC.Value, unit);
         string suffix = unit == TemperatureUnit.Fahrenheit ? "°F" : "°C";
         double pct = Math.Clamp(tempC.Value / maxBarC * 100.0, 0, 100);
         return new($"{val.ToString(numFmt, CultureInfo.InvariantCulture)}{suffix}", val, pct);
@@ -179,7 +217,7 @@ public static class MetricFormatter
         string text = compact
             ? $"{rpm.Value:0}R"
             : $"{rpm.Value:0}RPM";
-        return new(text, rpm.Value, Math.Clamp(rpm.Value / 3000.0 * 100.0, 0, 100));
+        return new(text, rpm.Value, Math.Clamp(rpm.Value / MaxFanRpm * 100.0, 0, 100));
     }
 
     private static FormattedMetric FormatNetworkSpeed(float? bytesPerSec, NetworkSpeedUnit unit, bool compact)
