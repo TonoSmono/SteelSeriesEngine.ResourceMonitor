@@ -1,6 +1,7 @@
 using System.Windows;
 using SteelSeriesEngine.ResourceMonitor.App.Services;
 using SteelSeriesEngine.ResourceMonitor.App.ViewModels;
+using SteelSeriesEngine.ResourceMonitor.Core.Localization;
 
 namespace SteelSeriesEngine.ResourceMonitor.App;
 
@@ -34,7 +35,7 @@ public partial class App : Application
             {
                 args.Cancel = true;
                 _mainWindow.Hide();
-                _trayService.ShowBalloon("SteelSeriesEngine.ResourceMonitor", "Aplikacja działa w tle w zasobniku systemowym.");
+                _trayService.ShowBalloon("SteelSeriesEngine.ResourceMonitor", Localizer.Current["Tray_RunningInBackground"]);
             }
             else if (!_isShuttingDown)
             {

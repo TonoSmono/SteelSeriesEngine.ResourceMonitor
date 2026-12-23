@@ -1,9 +1,13 @@
 using System.Text.Json.Serialization;
+using SteelSeriesEngine.ResourceMonitor.Core.Localization;
 
 namespace SteelSeriesEngine.ResourceMonitor.Core.Models;
 
 public sealed class AppConfig
 {
+    /// <summary>Version 2 added <see cref="Language"/> and <see cref="ScreenConfig.NameKey"/>.</summary>
+    public const int CurrentVersion = 2;
+
     public int ConfigVersion { get; set; } = 1;
 
     /// <summary>UI language code ("uk", "en", "pl"); null follows the system language.</summary>
@@ -31,7 +35,12 @@ public sealed class AppConfig
 public sealed class ScreenConfig
 {
     public string Id { get; set; } = Guid.NewGuid().ToString("N");
-    public string Name { get; set; } = "Nowy ekran";
+    public string Name { get; set; } = Localizer.Current["Screen_New"];
+
+    /// <summary>Key from <see cref="ScreenNames"/> while the name is a built-in one; null for user-defined names.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? NameKey { get; set; }
+
     public bool Enabled { get; set; } = true;
     public int DurationSeconds { get; set; } = 5;
     public LayoutTemplate Layout { get; set; } = LayoutTemplate.TwoLines;
@@ -43,7 +52,7 @@ public sealed class ScreenConfig
     public ScreenConfig Clone() => new()
     {
         Id = Guid.NewGuid().ToString("N"),
-        Name = Name + " (kopia)",
+        Name = Localizer.Current.Format("Screen_Copy", Name),
         Enabled = Enabled,
         DurationSeconds = DurationSeconds,
         Layout = Layout,

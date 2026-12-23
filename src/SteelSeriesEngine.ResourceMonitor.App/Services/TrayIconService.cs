@@ -1,6 +1,7 @@
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Windows;
+using SteelSeriesEngine.ResourceMonitor.Core.Localization;
 using Forms = System.Windows.Forms;
 
 namespace SteelSeriesEngine.ResourceMonitor.App.Services;
@@ -10,8 +11,13 @@ public sealed class TrayIconService : IDisposable
     private const string AppDisplayName = "SteelSeriesEngine.ResourceMonitor";
 
     private readonly Forms.NotifyIcon _notifyIcon;
+    private readonly Forms.ToolStripItem _openItem;
     private readonly Forms.ToolStripMenuItem _pauseItem;
+    private readonly Forms.ToolStripItem _nextItem;
+    private readonly Forms.ToolStripItem _previousItem;
+    private readonly Forms.ToolStripItem _exitItem;
     private readonly Icon _icon;
+    private bool _isPaused;
     private bool _disposed;
 
     public event Action? ShowWindowRequested;
@@ -25,16 +31,16 @@ public sealed class TrayIconService : IDisposable
         _icon = LoadAppIcon();
 
         var menu = new Forms.ContextMenuStrip();
-        menu.Items.Add($"Otwórz {AppDisplayName}", null, (_, _) => ShowWindowRequested?.Invoke());
+        _openItem = menu.Items.Add(string.Empty, null, (_, _) => ShowWindowRequested?.Invoke());
         menu.Items.Add(new Forms.ToolStripSeparator());
 
-        _pauseItem = new Forms.ToolStripMenuItem("Wstrzymaj rotację", null, (_, _) => TogglePauseRequested?.Invoke());
+        _pauseItem = new Forms.ToolStripMenuItem(string.Empty, null, (_, _) => TogglePauseRequested?.Invoke());
         menu.Items.Add(_pauseItem);
-        menu.Items.Add("Następny ekran", null, (_, _) => NextScreenRequested?.Invoke());
-        menu.Items.Add("Poprzedni ekran", null, (_, _) => PreviousScreenRequested?.Invoke());
+        _nextItem = menu.Items.Add(string.Empty, null, (_, _) => NextScreenRequested?.Invoke());
+        _previousItem = menu.Items.Add(string.Empty, null, (_, _) => PreviousScreenRequested?.Invoke());
 
         menu.Items.Add(new Forms.ToolStripSeparator());
-        menu.Items.Add("Zakończ", null, (_, _) => ExitRequested?.Invoke());
+        _exitItem = menu.Items.Add(string.Empty, null, (_, _) => ExitRequested?.Invoke());
 
         _notifyIcon = new Forms.NotifyIcon
         {
@@ -45,13 +51,27 @@ public sealed class TrayIconService : IDisposable
         };
 
         _notifyIcon.DoubleClick += (_, _) => ShowWindowRequested?.Invoke();
+
+        ApplyLanguage();
+        Localizer.Current.LanguageChanged += ApplyLanguage;
+    }
+
+    private void ApplyLanguage()
+    {
+        var strings = Localizer.Current;
+        _openItem.Text = strings.Format("Tray_Open", AppDisplayName);
+        _pauseItem.Text = strings[_isPaused ? "Tray_Resume" : "Tray_Pause"];
+        _nextItem.Text = strings["Tray_Next"];
+        _previousItem.Text = strings["Tray_Previous"];
+        _exitItem.Text = strings["Tray_Exit"];
     }
 
     public void UpdateState(bool isPaused, string? activeScreenName)
     {
         if (_disposed) return;
 
-        _pauseItem.Text = isPaused ? "Wznów rotację" : "Wstrzymaj rotację";
+        _isPaused = isPaused;
+        _pauseItem.Text = Localizer.Current[isPaused ? "Tray_Resume" : "Tray_Pause"];
 
         string tooltip = string.IsNullOrWhiteSpace(activeScreenName)
             ? AppDisplayName
@@ -112,6 +132,7 @@ public sealed class TrayIconService : IDisposable
     {
         if (_disposed) return;
         _disposed = true;
+        Localizer.Current.LanguageChanged -= ApplyLanguage;
         _notifyIcon.Visible = false;
         _notifyIcon.Dispose();
         _icon.Dispose();

@@ -259,10 +259,10 @@ public sealed class ScreenSchedulerService : IAsyncDisposable
         lock (_stateLock) isTestAlert = utcNow < _testAlertUntilUtc;
 
         var alert = isTestAlert
-            ? new AlertStatus(true, "TEST ALERT!", $"CPU {cfg.TemperatureAlert.CpuTempThresholdC + 5:0}C (>{cfg.TemperatureAlert.CpuTempThresholdC:0}C)", cfg.TemperatureAlert.CpuTempThresholdC + 5, cfg.TemperatureAlert.CpuTempThresholdC)
+            ? new AlertStatus(true, "TEST ALERT!", $"CPU {cfg.TemperatureAlert.CpuTempThresholdC + 5:0}C (>{cfg.TemperatureAlert.CpuTempThresholdC:0}C)", cfg.TemperatureAlert.CpuTempThresholdC + 5, cfg.TemperatureAlert.CpuTempThresholdC, AlertKind.Test)
             : snapshot.EvaluateTemperatureAlert(cfg.TemperatureAlert);
 
-        var screenToRender = activeScreen ?? new ScreenConfig { Name = "Pusty", Layout = LayoutTemplate.TwoLines };
+        var screenToRender = activeScreen ?? new ScreenConfig { Name = string.Empty, Layout = LayoutTemplate.TwoLines };
         var canvas = _renderer.RenderScreen(
             screenToRender,
             snapshot,

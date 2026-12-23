@@ -301,8 +301,8 @@
                                                         <StackPanel Grid.Column="0">
                                                             <TextBlock Text="Główny parametr" Style="{StaticResource FieldLabel}"/>
                                                             <ComboBox ItemsSource="{Binding DataContext.MetricOptions, RelativeSource={RelativeSource AncestorType=Window}}"
-                                                                      DisplayMemberPath="DisplayName"
-                                                                      SelectedValuePath="Type"
+                                                                      DisplayMemberPath="Label"
+                                                                      SelectedValuePath="Value"
                                                                       SelectedValue="{Binding PrimaryMetric}"/>
                                                         </StackPanel>
 
@@ -310,8 +310,8 @@
                                                         <StackPanel Grid.Column="2" Visibility="{Binding SupportsSecondary, Converter={StaticResource BoolToVis}}">
                                                             <TextBlock Text="Drugi parametr (opcjonalnie)" Style="{StaticResource FieldLabel}"/>
                                                             <ComboBox ItemsSource="{Binding DataContext.MetricOptions, RelativeSource={RelativeSource AncestorType=Window}}"
-                                                                      DisplayMemberPath="DisplayName"
-                                                                      SelectedValuePath="Type"
+                                                                      DisplayMemberPath="Label"
+                                                                      SelectedValuePath="Value"
                                                                       SelectedValue="{Binding SecondaryMetric}"/>
                                                         </StackPanel>
 
@@ -541,16 +541,19 @@
 
                                 <TextBlock Text="Karta graficzna (GPU)" Style="{StaticResource FieldLabel}"/>
                                 <ComboBox ItemsSource="{Binding GpuDeviceOptions}"
-                                          SelectedItem="{Binding SelectedGpuName}"
+                                          DisplayMemberPath="Label"
+                                          SelectedItem="{Binding SelectedGpu}"
                                           Margin="0,0,0,12"/>
 
                                 <TextBlock Text="Karta sieciowa (dla DL / UL)" Style="{StaticResource FieldLabel}"/>
                                 <ComboBox ItemsSource="{Binding NetworkInterfaceOptions}"
+                                          DisplayMemberPath="Label"
                                           SelectedItem="{Binding SelectedNetworkInterface}"
                                           Margin="0,0,0,12"/>
 
                                 <TextBlock Text="Dysk (dla temperatury i aktywności)" Style="{StaticResource FieldLabel}"/>
                                 <ComboBox ItemsSource="{Binding StorageDriveOptions}"
+                                          DisplayMemberPath="Label"
                                           SelectedItem="{Binding SelectedStorageDrive}"
                                           Margin="0,0,0,18"/>
 

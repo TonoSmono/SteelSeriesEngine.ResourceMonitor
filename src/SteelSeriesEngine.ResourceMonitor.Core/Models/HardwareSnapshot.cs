@@ -9,12 +9,23 @@ public sealed record SensorInfo(
     float? Value,
     string Unit);
 
+public enum AlertKind
+{
+    None = 0,
+    CpuAndGpu,
+    Cpu,
+    Gpu,
+    Test
+}
+
+/// <remarks>Title and Detail are drawn on the OLED and stay Latin; the window shows a translation based on Kind.</remarks>
 public sealed record AlertStatus(
     bool IsActive,
     string Title,
     string Detail,
     double CurrentTempC,
-    double ThresholdC);
+    double ThresholdC,
+    AlertKind Kind = AlertKind.None);
 
 public sealed class HardwareSnapshot
 {
@@ -94,7 +105,8 @@ public sealed class HardwareSnapshot
                 "TEMP ALERT!",
                 $"CPU {CpuTempC.Value:0}C  GPU {GpuTempC.Value:0}C",
                 maxTemp,
-                Math.Min(alertConfig.CpuTempThresholdC, alertConfig.GpuTempThresholdC));
+                Math.Min(alertConfig.CpuTempThresholdC, alertConfig.GpuTempThresholdC),
+                AlertKind.CpuAndGpu);
         }
 
         if (cpuHot)
@@ -104,7 +116,8 @@ public sealed class HardwareSnapshot
                 "CPU HOT!",
                 $"CPU {CpuTempC!.Value:0}C (>{alertConfig.CpuTempThresholdC:0}C)",
                 CpuTempC.Value,
-                alertConfig.CpuTempThresholdC);
+                alertConfig.CpuTempThresholdC,
+                AlertKind.Cpu);
         }
 
         if (gpuHot)
@@ -114,7 +127,8 @@ public sealed class HardwareSnapshot
                 "GPU HOT!",
                 $"GPU {GpuTempC!.Value:0}C (>{alertConfig.GpuTempThresholdC:0}C)",
                 GpuTempC.Value,
-                alertConfig.GpuTempThresholdC);
+                alertConfig.GpuTempThresholdC,
+                AlertKind.Gpu);
         }
 
         return new AlertStatus(false, string.Empty, string.Empty, 0, 0);

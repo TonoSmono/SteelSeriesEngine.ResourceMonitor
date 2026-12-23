@@ -1,5 +1,6 @@
 using System.Text;
 using System.Text.Json;
+using SteelSeriesEngine.ResourceMonitor.Core.Localization;
 using SteelSeriesEngine.ResourceMonitor.Core.Models;
 
 namespace SteelSeriesEngine.ResourceMonitor.Core.GameSense;
@@ -37,6 +38,7 @@ public sealed class GameSenseClient : IGameSenseClient
     private readonly SemaphoreSlim _connectLock = new(1, 1);
 
     private string? _baseUrl;
+    private LocalizedText? _lastError;
     private OledDeviceSpec? _boundDevice;
     private OledRenderMode? _boundMode;
     private int _frameCounter;
@@ -45,7 +47,8 @@ public sealed class GameSenseClient : IGameSenseClient
 
     public GameSenseConnectionState State { get; private set; } = GameSenseConnectionState.Disconnected;
     public string? EndpointUrl => _baseUrl;
-    public string? LastError { get; private set; }
+    /// <summary>Last error in the active UI language.</summary>
+    public string? LastError => _lastError?.ToString();
     public event Action<GameSenseConnectionState, string?>? StateChanged;
 
     public GameSenseClient(HttpClient? httpClient = null, Func<string?>? addressResolver = null)
@@ -107,13 +110,13 @@ public sealed class GameSenseClient : IGameSenseClient
                 return true;
             }
 
-            SetState(GameSenseConnectionState.Connecting, "Łączenie ze SteelSeries GG...");
+            SetState(GameSenseConnectionState.Connecting, null);
 
             string? address = _addressResolver();
             if (string.IsNullOrWhiteSpace(address))
             {
                 _nextReconnectAttemptUtc = DateTime.UtcNow.AddSeconds(3);
-                SetState(GameSenseConnectionState.Error, "Nie znaleziono coreProps.json — uruchom SteelSeries GG.");
+                SetState(GameSenseConnectionState.Error, new LocalizedText("GameSense_CorePropsMissing"));
                 return false;
             }
 
@@ -348,7 +351,7 @@ public sealed class GameSenseClient : IGameSenseClient
                 return true;
 
             string body = await response.Content.ReadAsStringAsync(ct);
-            SetState(GameSenseConnectionState.Error, $"GG API {(int)response.StatusCode}: {body}");
+            SetState(GameSenseConnectionState.Error, new LocalizedText("GameSense_ApiError", $"{(int)response.StatusCode}: {body}"));
             return false;
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
@@ -357,18 +360,18 @@ public sealed class GameSenseClient : IGameSenseClient
         }
         catch (Exception ex)
         {
-            SetState(GameSenseConnectionState.Error, $"Brak połączenia ze SteelSeries GG ({ex.Message})");
+            SetState(GameSenseConnectionState.Error, new LocalizedText("GameSense_NoConnection", ex.Message));
             return false;
         }
     }
 
-    private void SetState(GameSenseConnectionState state, string? error)
+    private void SetState(GameSenseConnectionState state, LocalizedText? error)
     {
-        bool changed = State != state || LastError != error;
+        bool changed = State != state || _lastError != error;
         State = state;
-        LastError = error;
+        _lastError = error;
         if (changed)
-            StateChanged?.Invoke(state, error);
+            StateChanged?.Invoke(state, LastError);
     }
 
     public async ValueTask DisposeAsync()
