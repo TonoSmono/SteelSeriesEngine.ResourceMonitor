@@ -198,4 +198,8 @@
   <data name="App_AlreadyRunning" xml:space="preserve"><value>Inna kopia aplikacji już działa i nie odpowiada. Zamknij ją w zasobniku lub Menedżerze zadań i spróbuj ponownie.</value></data>
   <data name="Preview_TextModeHint" xml:space="preserve"><value>Włączony tryb tekstowy: układy, paski i ikony nie są pokazywane na OLED.</value></data>
   <data name="Preview_EnableGraphics" xml:space="preserve"><value>Włącz grafikę</value></data>
+  <data name="Status_NoReadingDriver" xml:space="preserve"><value>Brak odczytu (wymagany PawnIO)</value></data>
+  <data name="Driver_WarningTitle" xml:space="preserve"><value>Brak sterownika PawnIO:</value></data>
+  <data name="Driver_WarningText" xml:space="preserve"><value>bez niego temperatura i pobór mocy CPU oraz obroty wentylatorów są niedostępne nawet jako Administrator. Po instalacji uruchom aplikację ponownie.</value></data>
+  <data name="Driver_OpenSite" xml:space="preserve"><value>Otwórz stronę PawnIO</value></data>
 </root>

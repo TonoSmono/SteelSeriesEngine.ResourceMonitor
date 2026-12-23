@@ -43,6 +43,29 @@
             </DockPanel>
         </Border>
 
+        <!-- Row 0: Sensor driver banner (shown instead of the admin banner while PawnIO is missing) -->
+        <Border Grid.Row="0"
+                Visibility="{Binding ShowDriverWarning, Converter={StaticResource BoolToVis}}"
+                Background="{StaticResource WarningBgBrush}"
+                BorderBrush="{StaticResource WarningBorderBrush}"
+                BorderThickness="0,0,0,1"
+                Padding="16,9">
+            <DockPanel LastChildFill="True">
+                <Button DockPanel.Dock="Right"
+                        Content="{loc:Loc Driver_OpenSite}"
+                        Style="{StaticResource AccentButton}"
+                        Command="{Binding OpenDriverSiteCommand}"
+                        Margin="12,0,0,0"/>
+                <DockPanel VerticalAlignment="Center">
+                    <TextBlock DockPanel.Dock="Left" Text="⚠" FontSize="16" Foreground="#FBBF24" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                    <TextBlock TextWrapping="Wrap" VerticalAlignment="Center" Foreground="#FEF3C7">
+                        <Run FontWeight="SemiBold" Text="{loc:Loc Driver_WarningTitle}"/>
+                        <Run Text="{loc:Loc Driver_WarningText}"/>
+                    </TextBlock>
+                </DockPanel>
+            </DockPanel>
+        </Border>
+
         <!-- Row 1: Active Temperature Alert banner -->
         <Border Grid.Row="1"
                 Visibility="{Binding IsAlertActive, Converter={StaticResource BoolToVis}}"

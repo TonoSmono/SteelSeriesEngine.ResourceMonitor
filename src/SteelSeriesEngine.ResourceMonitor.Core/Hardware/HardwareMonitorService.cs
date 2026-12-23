@@ -20,6 +20,12 @@ public sealed class HardwareMonitorService : IHardwareMonitorService
 
     public bool IsInitialized => _computer is not null;
 
+    /// <summary>
+    /// LibreHardwareMonitor reads CPU temperature, power and motherboard sensors through the PawnIO kernel driver,
+    /// which users install separately. The library checks this once per process.
+    /// </summary>
+    public static bool IsSensorDriverInstalled => LibreHardwareMonitor.PawnIo.PawnIo.IsInstalled;
+
     public void Initialize()
     {
         lock (GlobalLhmLock)

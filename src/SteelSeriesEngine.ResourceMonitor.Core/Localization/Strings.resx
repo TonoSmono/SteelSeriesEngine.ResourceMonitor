@@ -198,4 +198,8 @@
   <data name="App_AlreadyRunning" xml:space="preserve"><value>Another copy of the app is running and does not respond. Close it in the system tray or Task Manager and try again.</value></data>
   <data name="Preview_TextModeHint" xml:space="preserve"><value>Text mode is on: layouts, bars and icons are not shown on the OLED.</value></data>
   <data name="Preview_EnableGraphics" xml:space="preserve"><value>Turn on graphics</value></data>
+  <data name="Status_NoReadingDriver" xml:space="preserve"><value>No reading (PawnIO needed)</value></data>
+  <data name="Driver_WarningTitle" xml:space="preserve"><value>PawnIO driver not installed:</value></data>
+  <data name="Driver_WarningText" xml:space="preserve"><value>without it CPU temperature, power and fan speeds are unavailable, even as Administrator. Restart the app after installing it.</value></data>
+  <data name="Driver_OpenSite" xml:space="preserve"><value>Open PawnIO website</value></data>
 </root>

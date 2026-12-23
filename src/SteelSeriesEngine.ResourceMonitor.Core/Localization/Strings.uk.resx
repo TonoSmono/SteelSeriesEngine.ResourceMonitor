@@ -198,4 +198,8 @@
   <data name="App_AlreadyRunning" xml:space="preserve"><value>Інша копія програми вже запущена й не відповідає. Закрийте її в треї або диспетчері завдань і спробуйте ще раз.</value></data>
   <data name="Preview_TextModeHint" xml:space="preserve"><value>Увімкнено текстовий режим: макети, смуги та іконки на OLED не показуються.</value></data>
   <data name="Preview_EnableGraphics" xml:space="preserve"><value>Увімкнути графіку</value></data>
+  <data name="Status_NoReadingDriver" xml:space="preserve"><value>Немає даних (потрібен PawnIO)</value></data>
+  <data name="Driver_WarningTitle" xml:space="preserve"><value>Не встановлено драйвер PawnIO:</value></data>
+  <data name="Driver_WarningText" xml:space="preserve"><value>без нього температура й споживання CPU та оберти вентиляторів недоступні навіть від імені адміністратора. Після встановлення перезапустіть програму.</value></data>
+  <data name="Driver_OpenSite" xml:space="preserve"><value>Відкрити сайт PawnIO</value></data>
 </root>

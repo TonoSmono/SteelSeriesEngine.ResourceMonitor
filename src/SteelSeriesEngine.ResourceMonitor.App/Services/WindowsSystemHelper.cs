@@ -48,6 +48,18 @@ public static class WindowsSystemHelper
         }
     }
 
+    public static void OpenUrl(string url)
+    {
+        try
+        {
+            Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
+        }
+        catch
+        {
+            // No default browser: nothing else to offer
+        }
+    }
+
     public static bool IsStartupEnabled()
     {
         try

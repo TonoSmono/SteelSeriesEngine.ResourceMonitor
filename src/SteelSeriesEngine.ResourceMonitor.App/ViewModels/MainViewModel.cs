@@ -115,7 +115,8 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
 
     // Admin warning
     public bool IsAdministrator { get; }
-    public bool ShowAdminWarning => !IsAdministrator;
+    public bool ShowDriverWarning { get; } = !HardwareMonitorService.IsSensorDriverInstalled;
+    public bool ShowAdminWarning => !IsAdministrator && !ShowDriverWarning;
 
     // Editor selection
     [ObservableProperty] private ScreenItemViewModel? _selectedScreen;
@@ -411,7 +412,7 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
 
         CurrentCpuTempText = frame.Snapshot.CpuTempC is > 0.1f
             ? $"{frame.Snapshot.CpuTempC.Value:0.0} °C"
-            : Strings["Status_NoReadingAdmin"];
+            : Strings[ShowDriverWarning ? "Status_NoReadingDriver" : IsAdministrator ? "Status_NoReading" : "Status_NoReadingAdmin"];
         CurrentGpuTempText = frame.Snapshot.GpuTempC is > 0.1f
             ? $"{frame.Snapshot.GpuTempC.Value:0.0} °C"
             : Strings["Status_NoReading"];
@@ -700,6 +701,9 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
             OnAnyConfigEdited();
         }
     }
+
+    [RelayCommand]
+    private void OpenDriverSite() => WindowsSystemHelper.OpenUrl("https://pawnio.eu/");
 
     [RelayCommand]
     private void RestartAsAdmin()
