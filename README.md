@@ -28,10 +28,16 @@ A **.NET 10 (WPF)** Windows desktop application with System Tray support that mo
 
 ## Requirements
 
-- Windows 10 / 11 (x64)
-- [SteelSeries GG](https://steelseries.com/gg) running with an OLED-equipped device (e.g., Apex Pro, Apex 7, Apex 5, Arctis Nova Pro)
-- [.NET 10.0 Desktop Runtime](https://dotnet.microsoft.com/en-us/download/dotnet/10.0) (not required if using the `-standalone.zip` release)
-- [PawnIO](https://pawnio.eu/) driver and administrator rights — optional, only for CPU temperature, CPU power and motherboard / fan sensors (its setup is included in the `-standalone.zip` release)
+- Windows 10 / 11 (x64); the PawnIO driver needs Windows 10 version 1809 or later
+- [SteelSeries GG](https://steelseries.com/gg) running with an OLED-equipped device (e.g., Apex Pro, Apex 7, Apex 5, Arctis Nova Pro), with *SteelSeriesEngine.ResourceMonitor* switched on in the Engine apps list (the entry appears after the first start)
+
+| Component | Needed for | `-standalone.zip` | Lightweight `.zip` |
+|---|---|---|---|
+| [.NET 10.0 Desktop Runtime](https://dotnet.microsoft.com/en-us/download/dotnet/10.0) (x64) | starting the app | included | install separately |
+| [PawnIO](https://pawnio.eu/) driver 2.2.0 (optional) | CPU temperature, CPU power, motherboard temperature and fan speeds | setup included, start it with *Install PawnIO* in the app | install separately |
+| Administrator rights (optional) | reading the PawnIO sensors | *Restart as Administrator* in the app | *Restart as Administrator* in the app |
+
+Without PawnIO and administrator rights the app still shows CPU load, GPU, RAM and network data; unavailable values are displayed as `--`.
 
 ## Download & Installation
 
