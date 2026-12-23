@@ -30,6 +30,18 @@ public sealed class OledRendererTests
     };
 
     [Theory]
+    [InlineData(90f, 50f, "CPU 90°C (>80°C)")]
+    [InlineData(50f, 90f, "GPU 90°C (>80°C)")]
+    [InlineData(90f, 91f, "CPU 90°C  GPU 91°C")]
+    public void AlertDetail_AddsDegreeSignOnlyToTemperatures(float cpu, float gpu, string expected)
+    {
+        var alert = new HardwareSnapshot { CpuTempC = cpu, GpuTempC = gpu }
+            .EvaluateTemperatureAlert(new TemperatureAlertConfig { CpuTempThresholdC = 80, GpuTempThresholdC = 80 });
+
+        Assert.Equal(expected, OledRenderer.FormatAlertDetail(alert, TemperatureUnit.Celsius));
+    }
+
+    [Theory]
     [InlineData(LayoutTemplate.TwoLines)]
     [InlineData(LayoutTemplate.ThreeLines)]
     [InlineData(LayoutTemplate.Grid2x2)]

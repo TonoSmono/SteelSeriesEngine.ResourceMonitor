@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using SteelSeriesEngine.ResourceMonitor.Core.Hardware;
 using SteelSeriesEngine.ResourceMonitor.Core.Models;
 
@@ -99,6 +100,19 @@ public sealed class OledRenderer
         return (FormatSlotLine(0), FormatSlotLine(1));
     }
 
+    public static string FormatAlertDetail(AlertStatus alert, TemperatureUnit unit)
+    {
+        if (unit == TemperatureUnit.Fahrenheit)
+        {
+            double tempF = alert.CurrentTempC * 9.0 / 5.0 + 32.0;
+            double thrF = alert.ThresholdC * 9.0 / 5.0 + 32.0;
+            return $"{tempF:0}°F (>{thrF:0}°F)";
+        }
+
+        // Only the unit after a number gets a degree sign, not the "C" in "CPU".
+        return Regex.Replace(alert.Detail, @"(?<=\d)C", "°C");
+    }
+
     private static void RenderAlertScreen(PixelCanvas canvas, AlertStatus alert, TemperatureUnit unit)
     {
         canvas.DrawRect(0, 0, canvas.Width, canvas.Height, true);
@@ -111,18 +125,7 @@ public sealed class OledRenderer
 
         canvas.DrawHLine(4, 15, canvas.Width - 8, true);
 
-        string detail = alert.Detail;
-        if (unit == TemperatureUnit.Fahrenheit)
-        {
-            double tempF = alert.CurrentTempC * 9.0 / 5.0 + 32.0;
-            double thrF = alert.ThresholdC * 9.0 / 5.0 + 32.0;
-            detail = $"{tempF:0}°F (>{thrF:0}°F)";
-        }
-        else
-        {
-            detail = alert.Detail.Replace("C", "°C");
-        }
-
+        string detail = FormatAlertDetail(alert, unit);
         int detailScale = PixelFont5x7.MeasureWidth(detail, 2) <= canvas.Width - 10 ? 2 : 1;
         int detailY = detailScale == 2 ? 19 : 23;
         PixelFont5x7.DrawTextCentered(canvas, canvas.Width / 2, detailY, detail, detailScale);
