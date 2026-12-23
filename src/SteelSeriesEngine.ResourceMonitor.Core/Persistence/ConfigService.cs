@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using SteelSeriesEngine.ResourceMonitor.Core.Localization;
 using SteelSeriesEngine.ResourceMonitor.Core.Models;
 
 namespace SteelSeriesEngine.ResourceMonitor.Core.Persistence;
@@ -290,6 +291,7 @@ public sealed class ConfigService
 
     public static void Normalize(AppConfig config)
     {
+        config.Language = AppLanguage.Normalize(config.Language);
         config.RefreshIntervalMs = Math.Clamp(config.RefreshIntervalMs, 250, 5000);
         config.GlobalScreenDurationSeconds = Math.Clamp(config.GlobalScreenDurationSeconds, 1, 300);
         config.PixelShiftIntervalMinutes = Math.Clamp(config.PixelShiftIntervalMinutes, 1, 60);

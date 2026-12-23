@@ -5,6 +5,10 @@ namespace SteelSeriesEngine.ResourceMonitor.Core.Models;
 public sealed class AppConfig
 {
     public int ConfigVersion { get; set; } = 1;
+
+    /// <summary>UI language code ("uk", "en", "pl"); null follows the system language.</summary>
+    public string? Language { get; set; }
+
     public OledDeviceProfile DeviceProfile { get; set; } = OledDeviceProfile.ApexPro_128x40;
     public OledRenderMode RenderMode { get; set; } = OledRenderMode.Bitmap;
     public int RefreshIntervalMs { get; set; } = 1000;
