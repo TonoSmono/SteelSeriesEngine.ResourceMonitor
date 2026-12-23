@@ -176,7 +176,7 @@ public sealed class HardwareMonitorService : IHardwareMonitorService
                 BatteryPercent = batteryPercent,
                 AllSensors = allSensors,
                 GpuDevices = gpuDevices,
-                NetworkInterfaces = networkInterfaces,
+                NetworkInterfaces = NetworkAdapterNames.SelectVisible(networkInterfaces),
                 StorageDrives = storageDrives
             };
         }
