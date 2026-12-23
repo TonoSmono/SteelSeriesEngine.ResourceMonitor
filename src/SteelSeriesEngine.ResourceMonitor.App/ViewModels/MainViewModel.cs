@@ -115,7 +115,11 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
 
     // Admin warning
     public bool IsAdministrator { get; }
-    public bool ShowDriverWarning { get; } = !HardwareMonitorService.IsSensorDriverInstalled;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowAdminWarning))]
+    private bool _showDriverWarning = !PawnIoSetup.IsDriverInstalled();
+    public bool CanInstallDriver { get; } = PawnIoSetup.IsBundled();
+    public bool MustDownloadDriver => !CanInstallDriver;
     public bool ShowAdminWarning => !IsAdministrator && !ShowDriverWarning;
 
     // Editor selection
@@ -703,7 +707,21 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
     }
 
     [RelayCommand]
-    private void OpenDriverSite() => WindowsSystemHelper.OpenUrl("https://pawnio.eu/");
+    private void OpenDriverSite() => WindowsSystemHelper.OpenUrl(PawnIoSetup.Website);
+
+    [RelayCommand]
+    private async Task InstallDriverAsync()
+    {
+        var result = await PawnIoSetup.RunAsync();
+        if (result == PawnIoSetupResult.NotInstalled) return;
+
+        ShowDriverWarning = false;
+        if (result == PawnIoSetupResult.RestartRequired)
+            MessageBox.Show(Strings["Driver_RestartWindows"], "SteelSeriesEngine.ResourceMonitor", MessageBoxButton.OK, MessageBoxImage.Information);
+        else if (IsAdministrator)
+            await Task.Run(_hardware.Reload);
+        // Without admin rights the banner now offers to restart elevated, which opens the driver as well.
+    }
 
     [RelayCommand]
     private void RestartAsAdmin()

@@ -202,4 +202,6 @@
   <data name="Driver_WarningTitle" xml:space="preserve"><value>PawnIO driver not installed:</value></data>
   <data name="Driver_WarningText" xml:space="preserve"><value>without it CPU temperature, power and fan speeds are unavailable, even as Administrator. Restart the app after installing it.</value></data>
   <data name="Driver_OpenSite" xml:space="preserve"><value>Open PawnIO website</value></data>
+  <data name="Driver_Install" xml:space="preserve"><value>Install PawnIO</value></data>
+  <data name="Driver_RestartWindows" xml:space="preserve"><value>PawnIO is installed. Restart Windows to start reading the sensors.</value></data>
 </root>

@@ -31,13 +31,14 @@ A **.NET 10 (WPF)** Windows desktop application with System Tray support that mo
 - Windows 10 / 11 (x64)
 - [SteelSeries GG](https://steelseries.com/gg) running with an OLED-equipped device (e.g., Apex Pro, Apex 7, Apex 5, Arctis Nova Pro)
 - [.NET 10.0 Desktop Runtime](https://dotnet.microsoft.com/en-us/download/dotnet/10.0) (not required if using the `-standalone.zip` release)
+- [PawnIO](https://pawnio.eu/) driver and administrator rights — optional, only for CPU temperature, CPU power and motherboard / fan sensors (its setup is included in the `-standalone.zip` release)
 
 ## Download & Installation
 
 Download the latest release from the [Releases](https://github.com/mmadej20/SteelSeriesEngine.ResourceMonitor/releases) page:
 
-- **`*-win-x64-standalone.zip`** — self-contained single-file executable (no .NET runtime installation required)
-- **`*-win-x64.zip`** — lightweight executable (requires .NET 10 Desktop Runtime)
+- **`*-win-x64-standalone.zip`** — everything included: self-contained executable (no .NET runtime installation required) and the official PawnIO setup, started with the *Install PawnIO* button in the app
+- **`*-win-x64.zip`** — lightweight executable without either (requires .NET 10 Desktop Runtime; install PawnIO separately for CPU temperature)
 - **`SHA256SUMS.txt`** — SHA-256 checksums generated automatically in GitHub Actions
 
 Configuration is saved automatically to `%AppData%\SteelSeriesEngine.ResourceMonitor\config.json`.
@@ -56,6 +57,9 @@ dotnet test SteelSeriesEngine.ResourceMonitor.sln --filter "Category!=RealHardwa
 
 # Run live hardware tests (reads PC sensors & sends sample layouts to connected Apex Pro)
 dotnet test SteelSeriesEngine.ResourceMonitor.sln --filter "Category=RealHardware" --logger "console;verbosity=detailed"
+
+# Build both release packages into publish/dist (downloads the official PawnIO setup and checks its SHA-256)
+powershell -ExecutionPolicy Bypass -File scripts/package.ps1
 
 # Launch the GUI application
 dotnet run --project src/SteelSeriesEngine.ResourceMonitor.App/SteelSeriesEngine.ResourceMonitor.App.csproj

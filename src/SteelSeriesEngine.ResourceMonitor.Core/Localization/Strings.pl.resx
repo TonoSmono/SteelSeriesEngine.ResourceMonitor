@@ -154,7 +154,7 @@
   <data name="Slot_Decimals" xml:space="preserve"><value>Miejsca po przecinku:</value></data>
   <data name="Slot_GraphStyle" xml:space="preserve"><value>Styl wykresu:</value></data>
   <data name="Alerts_Title" xml:space="preserve"><value>Ochrona termiczna i powiadomienia na ekranie OLED</value></data>
-  <data name="Alerts_Description" xml:space="preserve"><value>Gdy temperatura CPU lub GPU przekroczy ustawiony próg, wyświetlacz Apex Pro automatycznie pokaże ostrzeżenie.</value></data>
+  <data name="Alerts_Description" xml:space="preserve"><value>Gdy temperatura CPU lub GPU przekroczy ustawiony próg, wyświetlacz OLED automatycznie pokaże ostrzeżenie.</value></data>
   <data name="Alerts_CurrentCpu" xml:space="preserve"><value>Bieżąca temperatura CPU</value></data>
   <data name="Alerts_CurrentGpu" xml:space="preserve"><value>Bieżąca temperatura GPU</value></data>
   <data name="Alerts_Enable" xml:space="preserve"><value>Włącz alerty temperaturowe</value></data>
@@ -202,4 +202,6 @@
   <data name="Driver_WarningTitle" xml:space="preserve"><value>Brak sterownika PawnIO:</value></data>
   <data name="Driver_WarningText" xml:space="preserve"><value>bez niego temperatura i pobór mocy CPU oraz obroty wentylatorów są niedostępne nawet jako Administrator. Po instalacji uruchom aplikację ponownie.</value></data>
   <data name="Driver_OpenSite" xml:space="preserve"><value>Otwórz stronę PawnIO</value></data>
+  <data name="Driver_Install" xml:space="preserve"><value>Zainstaluj PawnIO</value></data>
+  <data name="Driver_RestartWindows" xml:space="preserve"><value>PawnIO zainstalowano. Uruchom ponownie system Windows, aby odczytywać sensory.</value></data>
 </root>

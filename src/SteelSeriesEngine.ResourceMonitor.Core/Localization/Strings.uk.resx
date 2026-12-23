@@ -202,4 +202,6 @@
   <data name="Driver_WarningTitle" xml:space="preserve"><value>Не встановлено драйвер PawnIO:</value></data>
   <data name="Driver_WarningText" xml:space="preserve"><value>без нього температура й споживання CPU та оберти вентиляторів недоступні навіть від імені адміністратора. Після встановлення перезапустіть програму.</value></data>
   <data name="Driver_OpenSite" xml:space="preserve"><value>Відкрити сайт PawnIO</value></data>
+  <data name="Driver_Install" xml:space="preserve"><value>Встановити PawnIO</value></data>
+  <data name="Driver_RestartWindows" xml:space="preserve"><value>PawnIO встановлено. Перезавантажте Windows, щоб сенсори запрацювали.</value></data>
 </root>
