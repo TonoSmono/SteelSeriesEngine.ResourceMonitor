@@ -195,4 +195,5 @@
   <data name="Settings_Export" xml:space="preserve"><value>Експорт JSON</value></data>
   <data name="Settings_Import" xml:space="preserve"><value>Імпорт JSON</value></data>
   <data name="Settings_Reset" xml:space="preserve"><value>Скинути налаштування</value></data>
+  <data name="App_AlreadyRunning" xml:space="preserve"><value>Інша копія програми вже запущена й не відповідає. Закрийте її в треї або диспетчері завдань і спробуйте ще раз.</value></data>
 </root>

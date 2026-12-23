@@ -195,4 +195,5 @@
   <data name="Settings_Export" xml:space="preserve"><value>Eksportuj JSON</value></data>
   <data name="Settings_Import" xml:space="preserve"><value>Importuj JSON</value></data>
   <data name="Settings_Reset" xml:space="preserve"><value>Przywróć domyślne</value></data>
+  <data name="App_AlreadyRunning" xml:space="preserve"><value>Inna kopia aplikacji już działa i nie odpowiada. Zamknij ją w zasobniku lub Menedżerze zadań i spróbuj ponownie.</value></data>
 </root>

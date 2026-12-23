@@ -195,4 +195,5 @@
   <data name="Settings_Export" xml:space="preserve"><value>Export JSON</value></data>
   <data name="Settings_Import" xml:space="preserve"><value>Import JSON</value></data>
   <data name="Settings_Reset" xml:space="preserve"><value>Restore defaults</value></data>
+  <data name="App_AlreadyRunning" xml:space="preserve"><value>Another copy of the app is running and does not respond. Close it in the system tray or Task Manager and try again.</value></data>
 </root>

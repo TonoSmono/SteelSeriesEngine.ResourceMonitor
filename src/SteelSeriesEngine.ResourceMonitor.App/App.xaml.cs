@@ -7,6 +7,7 @@ namespace SteelSeriesEngine.ResourceMonitor.App;
 
 public partial class App : Application
 {
+    private SingleInstanceGuard? _instanceGuard;
     private MainViewModel? _viewModel;
     private TrayIconService? _trayService;
     private MainWindow? _mainWindow;
@@ -15,6 +16,19 @@ public partial class App : Application
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+
+        bool minimizedArg = e.Args.Any(a => a.Equals("--minimized", StringComparison.OrdinalIgnoreCase));
+
+        // Must run before the config is loaded: a copy being replaced saves its settings on exit.
+        _instanceGuard = SingleInstanceGuard.TryAcquire(
+            WindowsSystemHelper.IsRunningAsAdministrator(), showExisting: !minimizedArg, out bool timedOut);
+        if (_instanceGuard is null)
+        {
+            if (timedOut)
+                MessageBox.Show(Localizer.Current["App_AlreadyRunning"], "SteelSeriesEngine.ResourceMonitor", MessageBoxButton.OK, MessageBoxImage.Warning);
+            Shutdown();
+            return;
+        }
 
         _viewModel = new MainViewModel();
         _trayService = new TrayIconService();
@@ -44,20 +58,28 @@ public partial class App : Application
             }
         };
 
+        _instanceGuard.ShowRequested += () => Dispatcher.BeginInvoke(ShowMainWindow);
+        _instanceGuard.ExitRequested += () => Dispatcher.BeginInvoke(() => _ = ShutdownGracefullyAsync());
+        _instanceGuard.Listen();
+
         _viewModel.StartMonitoring();
 
-        bool startMinimized = _viewModel.StartMinimizedToTray
-                              || e.Args.Any(a => a.Equals("--minimized", StringComparison.OrdinalIgnoreCase));
-
-        if (!startMinimized)
+        if (!_viewModel.StartMinimizedToTray && !minimizedArg)
         {
             _mainWindow.Show();
         }
     }
 
+    protected override void OnExit(ExitEventArgs e)
+    {
+        // Released last, so a waiting copy starts only after settings are saved and the GameSense session is closed.
+        _instanceGuard?.Dispose();
+        base.OnExit(e);
+    }
+
     private void ShowMainWindow()
     {
-        if (_mainWindow is null) return;
+        if (_mainWindow is null || _isShuttingDown) return;
         _mainWindow.Show();
         if (_mainWindow.WindowState == WindowState.Minimized)
             _mainWindow.WindowState = WindowState.Normal;
