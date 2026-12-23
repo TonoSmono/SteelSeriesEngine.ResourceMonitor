@@ -92,6 +92,22 @@ public sealed class LocalizationTests
     }
 
     [Fact]
+    public void EveryKeyUsedInXamlHasAString()
+    {
+        var root = new DirectoryInfo(AppContext.BaseDirectory);
+        while (root is not null && root.GetFiles("*.sln").Length == 0)
+            root = root.Parent;
+        Assert.NotNull(root);
+
+        string xaml = File.ReadAllText(Path.Combine(root!.FullName, "src", "SteelSeriesEngine.ResourceMonitor.App", "MainWindow.xaml"));
+        var used = Regex.Matches(xaml, @"\{loc:Loc (\w+)\}").Select(m => m.Groups[1].Value).ToHashSet();
+        var keys = LoadStrings("en").Keys.ToHashSet();
+
+        Assert.NotEmpty(used);
+        Assert.DoesNotContain(used, key => !keys.Contains(key));
+    }
+
+    [Fact]
     public void LegacyConfig_PresetNamesFollowLanguageButUserNamesDoNot()
     {
         const string legacy = """
