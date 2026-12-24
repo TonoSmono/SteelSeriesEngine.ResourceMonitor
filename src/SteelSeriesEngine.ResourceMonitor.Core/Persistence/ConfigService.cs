@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using SteelSeriesEngine.ResourceMonitor.Core.Localization;
 using SteelSeriesEngine.ResourceMonitor.Core.Models;
 
 namespace SteelSeriesEngine.ResourceMonitor.Core.Persistence;
@@ -30,7 +31,8 @@ public static class ConfigPresets
             [
                 new ScreenConfig
                 {
-                    Name = "CPU & GPU",
+                    Name = ScreenNames.Get(ScreenNames.CpuGpu),
+                    NameKey = ScreenNames.CpuGpu,
                     Enabled = true,
                     DurationSeconds = 5,
                     Layout = LayoutTemplate.TwoLines,
@@ -58,7 +60,8 @@ public static class ConfigPresets
                 },
                 new ScreenConfig
                 {
-                    Name = "RAM & Sieć",
+                    Name = ScreenNames.Get(ScreenNames.RamNetwork),
+                    NameKey = ScreenNames.RamNetwork,
                     Enabled = true,
                     DurationSeconds = 4,
                     Layout = LayoutTemplate.ThreeLines,
@@ -89,7 +92,8 @@ public static class ConfigPresets
                 },
                 new ScreenConfig
                 {
-                    Name = "Wykres CPU",
+                    Name = ScreenNames.Get(ScreenNames.CpuGraph),
+                    NameKey = ScreenNames.CpuGraph,
                     Enabled = true,
                     DurationSeconds = 6,
                     Layout = LayoutTemplate.Sparkline,
@@ -109,7 +113,8 @@ public static class ConfigPresets
                 },
                 new ScreenConfig
                 {
-                    Name = "Zegar i Data",
+                    Name = ScreenNames.Get(ScreenNames.ClockDate),
+                    NameKey = ScreenNames.ClockDate,
                     Enabled = true,
                     DurationSeconds = 4,
                     Layout = LayoutTemplate.HeroSingle,
@@ -134,7 +139,8 @@ public static class ConfigPresets
     [
         new ScreenConfig
         {
-            Name = "CPU & GPU (Klasyczny)",
+            Name = ScreenNames.Get(ScreenNames.CpuGpuClassic),
+            NameKey = ScreenNames.CpuGpuClassic,
             Enabled = true,
             DurationSeconds = 6,
             Layout = LayoutTemplate.TwoLines,
@@ -152,7 +158,8 @@ public static class ConfigPresets
     [
         new ScreenConfig
         {
-            Name = "Siatka 2x2",
+            Name = ScreenNames.Get(ScreenNames.Grid2x2),
+            NameKey = ScreenNames.Grid2x2,
             Enabled = true,
             DurationSeconds = 5,
             Layout = LayoutTemplate.Grid2x2,
@@ -168,7 +175,8 @@ public static class ConfigPresets
         },
         new ScreenConfig
         {
-            Name = "Paski obciążenia",
+            Name = ScreenNames.Get(ScreenNames.LoadBars),
+            NameKey = ScreenNames.LoadBars,
             Enabled = true,
             DurationSeconds = 5,
             Layout = LayoutTemplate.ProgressBars,
@@ -183,7 +191,8 @@ public static class ConfigPresets
         },
         new ScreenConfig
         {
-            Name = "Wykres GPU",
+            Name = ScreenNames.Get(ScreenNames.GpuGraph),
+            NameKey = ScreenNames.GpuGraph,
             Enabled = true,
             DurationSeconds = 6,
             Layout = LayoutTemplate.Sparkline,
@@ -252,6 +261,7 @@ public sealed class ConfigService
             if (loaded is null)
                 return ConfigPresets.CreateDefault();
 
+            Migrate(loaded);
             Normalize(loaded);
             return loaded;
         }
@@ -283,13 +293,28 @@ public sealed class ConfigService
     {
         string json = File.ReadAllText(sourcePath);
         var loaded = JsonSerializer.Deserialize<AppConfig>(json, JsonOptions)
-                     ?? throw new InvalidDataException("Nieprawidłowy plik konfiguracji JSON.");
+                     ?? throw new InvalidDataException(Localizer.Current["Dialog_InvalidConfig"]);
+        Migrate(loaded);
         Normalize(loaded);
         return loaded;
     }
 
+    /// <summary>
+    /// Configs older than version 2 store preset names as plain Polish text. Tag exact matches once,
+    /// so they follow the UI language; every other name is treated as user-defined.
+    /// </summary>
+    private static void Migrate(AppConfig config)
+    {
+        if (config.ConfigVersion >= 2 || config.Screens is null) return;
+
+        foreach (var screen in config.Screens)
+            screen.NameKey ??= ScreenNames.FindLegacyKey(screen.Name);
+    }
+
     public static void Normalize(AppConfig config)
     {
+        config.ConfigVersion = AppConfig.CurrentVersion;
+        config.Language = AppLanguage.Normalize(config.Language);
         config.RefreshIntervalMs = Math.Clamp(config.RefreshIntervalMs, 250, 5000);
         config.GlobalScreenDurationSeconds = Math.Clamp(config.GlobalScreenDurationSeconds, 1, 300);
         config.PixelShiftIntervalMinutes = Math.Clamp(config.PixelShiftIntervalMinutes, 1, 60);
@@ -303,7 +328,9 @@ public sealed class ConfigService
         foreach (var screen in config.Screens)
         {
             screen.Id = string.IsNullOrWhiteSpace(screen.Id) ? Guid.NewGuid().ToString("N") : screen.Id;
-            screen.Name = string.IsNullOrWhiteSpace(screen.Name) ? "Ekran" : screen.Name;
+            screen.Name = string.IsNullOrWhiteSpace(screen.Name) ? Localizer.Current["Screen_Fallback"] : screen.Name;
+            if (screen.NameKey is not null && !ScreenNames.IsBuiltIn(screen.NameKey, screen.Name))
+                screen.NameKey = null;
             screen.DurationSeconds = Math.Clamp(screen.DurationSeconds, 1, 300);
             screen.Slots ??= [];
 

@@ -123,7 +123,8 @@ public sealed class PixelCanvas
         int innerW = width - 2;
         int innerH = height - 2;
 
-        double maxVal = fixedMax ?? Math.Max(1.0, samples.Max());
+        // Without a known maximum leave some headroom, so a steady value does not fill the whole box
+        double maxVal = fixedMax ?? Math.Max(1.0, samples.Max() * 1.25);
         double minVal = fixedMax.HasValue ? 0.0 : Math.Min(0.0, samples.Min());
         if (Math.Abs(maxVal - minVal) < 0.001)
             maxVal = minVal + 1.0;

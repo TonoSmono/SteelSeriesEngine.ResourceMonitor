@@ -40,6 +40,8 @@ public sealed class ScreenSchedulerService : IAsyncDisposable
     private int _shiftStep;
     private bool _alertFlashPhase;
     private bool _isPaused;
+    private HardwareSnapshot? _lastLiveSnapshot;
+    private HardwareSnapshot? _frozenSnapshot;
     private string? _pinnedScreenId;
     private DateTime _testAlertUntilUtc = DateTime.MinValue;
 
@@ -200,7 +202,26 @@ public sealed class ScreenSchedulerService : IAsyncDisposable
         lock (_stateLock) cfg = _config;
 
         var snapshot = _hardware.CaptureSnapshot(cfg);
-        RecordHistorySamples(snapshot, cfg);
+
+        // While paused the OLED keeps the last values; alerts and the frame's Snapshot stay live.
+        HardwareSnapshot displayed;
+        lock (_stateLock)
+        {
+            if (_isPaused)
+            {
+                _frozenSnapshot ??= _lastLiveSnapshot ?? snapshot;
+                displayed = _frozenSnapshot;
+            }
+            else
+            {
+                _frozenSnapshot = null;
+                _lastLiveSnapshot = snapshot;
+                displayed = snapshot;
+            }
+        }
+
+        if (ReferenceEquals(displayed, snapshot))
+            RecordHistorySamples(snapshot, cfg);
 
         ScreenConfig? activeScreen;
         int activeIdx;
@@ -259,13 +280,13 @@ public sealed class ScreenSchedulerService : IAsyncDisposable
         lock (_stateLock) isTestAlert = utcNow < _testAlertUntilUtc;
 
         var alert = isTestAlert
-            ? new AlertStatus(true, "TEST ALERT!", $"CPU {cfg.TemperatureAlert.CpuTempThresholdC + 5:0}C (>{cfg.TemperatureAlert.CpuTempThresholdC:0}C)", cfg.TemperatureAlert.CpuTempThresholdC + 5, cfg.TemperatureAlert.CpuTempThresholdC)
+            ? new AlertStatus(true, "TEST ALERT!", $"CPU {cfg.TemperatureAlert.CpuTempThresholdC + 5:0}C (>{cfg.TemperatureAlert.CpuTempThresholdC:0}C)", cfg.TemperatureAlert.CpuTempThresholdC + 5, cfg.TemperatureAlert.CpuTempThresholdC, AlertKind.Test)
             : snapshot.EvaluateTemperatureAlert(cfg.TemperatureAlert);
 
-        var screenToRender = activeScreen ?? new ScreenConfig { Name = "Pusty", Layout = LayoutTemplate.TwoLines };
+        var screenToRender = activeScreen ?? new ScreenConfig { Name = string.Empty, Layout = LayoutTemplate.TwoLines };
         var canvas = _renderer.RenderScreen(
             screenToRender,
-            snapshot,
+            displayed,
             _history,
             cfg,
             deviceSpec,
@@ -277,7 +298,8 @@ public sealed class ScreenSchedulerService : IAsyncDisposable
         bool sent;
         if (cfg.RenderMode == OledRenderMode.TextFallback)
         {
-            var (line1, line2) = _renderer.RenderTextFallback(screenToRender, snapshot, cfg, alert);
+            var (line1, line2) = _renderer.RenderTextFallback(screenToRender, displayed, cfg, alert);
+            canvas = _renderer.RenderTextPreview(deviceSpec, line1, line2);
             sent = await _gameSense.SendTextFrameAsync(deviceSpec, line1, line2, ct);
         }
         else

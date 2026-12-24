@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using SteelSeriesEngine.ResourceMonitor.Core.Hardware;
 using SteelSeriesEngine.ResourceMonitor.Core.Models;
 
@@ -99,6 +100,29 @@ public sealed class OledRenderer
         return (FormatSlotLine(0), FormatSlotLine(1));
     }
 
+    /// <summary>Approximates how SteelSeries GG draws the two text lines, so the preview matches text mode.</summary>
+    public PixelCanvas RenderTextPreview(OledDeviceSpec deviceSpec, string line1, string line2)
+    {
+        var canvas = new PixelCanvas(deviceSpec.Width, deviceSpec.Height);
+        int x = Math.Clamp(canvas.Width - 2 - PixelFont5x7.MeasureWidth(line1.Length > line2.Length ? line1 : line2), 2, 20);
+        PixelFont5x7.DrawText(canvas, x, canvas.Height / 2 - 9, line1);
+        PixelFont5x7.DrawText(canvas, x, canvas.Height / 2 + 2, line2);
+        return canvas;
+    }
+
+    public static string FormatAlertDetail(AlertStatus alert, TemperatureUnit unit)
+    {
+        if (unit == TemperatureUnit.Fahrenheit)
+        {
+            double tempF = alert.CurrentTempC * 9.0 / 5.0 + 32.0;
+            double thrF = alert.ThresholdC * 9.0 / 5.0 + 32.0;
+            return $"{tempF:0}°F (>{thrF:0}°F)";
+        }
+
+        // Only the unit after a number gets a degree sign, not the "C" in "CPU".
+        return Regex.Replace(alert.Detail, @"(?<=\d)C", "°C");
+    }
+
     private static void RenderAlertScreen(PixelCanvas canvas, AlertStatus alert, TemperatureUnit unit)
     {
         canvas.DrawRect(0, 0, canvas.Width, canvas.Height, true);
@@ -111,18 +135,7 @@ public sealed class OledRenderer
 
         canvas.DrawHLine(4, 15, canvas.Width - 8, true);
 
-        string detail = alert.Detail;
-        if (unit == TemperatureUnit.Fahrenheit)
-        {
-            double tempF = alert.CurrentTempC * 9.0 / 5.0 + 32.0;
-            double thrF = alert.ThresholdC * 9.0 / 5.0 + 32.0;
-            detail = $"{tempF:0}°F (>{thrF:0}°F)";
-        }
-        else
-        {
-            detail = alert.Detail.Replace("C", "°C");
-        }
-
+        string detail = FormatAlertDetail(alert, unit);
         int detailScale = PixelFont5x7.MeasureWidth(detail, 2) <= canvas.Width - 10 ? 2 : 1;
         int detailY = detailScale == 2 ? 19 : 23;
         PixelFont5x7.DrawTextCentered(canvas, canvas.Width / 2, detailY, detail, detailScale);
@@ -362,20 +375,14 @@ public sealed class OledRenderer
         string historyKey = MetricFormatter.GetHistoryKey(slot.PrimaryMetric, slot.CustomSensorId);
         double[] samples = history.GetSamples(historyKey);
 
-        double? fixedMax = slot.PrimaryMetric is MetricType.CpuLoad
-            or MetricType.GpuLoad
-            or MetricType.GpuVramPercent
-            or MetricType.GpuFanPercent
-            or MetricType.RamPercent
-            or MetricType.StorageActivity
-            or MetricType.StorageFreePercent
-            or MetricType.BatteryPercent
-            ? 100.0
-            : null;
+        // A known maximum keeps the height meaningful; a value above it still raises the scale
+        double? graphMax = MetricFormatter.GetGraphMaximum(snapshot, slot.PrimaryMetric, config, slot.CustomSensorId);
+        if (graphMax.HasValue && samples.Length > 0)
+            graphMax = Math.Max(graphMax.Value, samples.Max());
 
         int graphY = 10;
         int graphH = canvas.Height - graphY - 1;
-        canvas.DrawSparkline(1, graphY, canvas.Width - 2, graphH, samples, slot.SparklineStyle, fixedMax);
+        canvas.DrawSparkline(1, graphY, canvas.Width - 2, graphH, samples, slot.SparklineStyle, graphMax);
     }
 
     private static void RenderHeroSingle(PixelCanvas canvas, ScreenConfig screen, HardwareSnapshot snapshot, AppConfig config)

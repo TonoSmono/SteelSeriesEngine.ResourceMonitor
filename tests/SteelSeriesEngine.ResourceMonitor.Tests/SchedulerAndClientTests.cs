@@ -51,6 +51,47 @@ public sealed class SchedulerAndClientTests
     }
 
     [Fact]
+    public async Task Pause_FreezesDisplayedValuesButKeepsAlertsLive()
+    {
+        var cfg = new AppConfig
+        {
+            EnablePixelShift = false,
+            Screens = [new ScreenConfig { Id = "s1", Layout = LayoutTemplate.TwoLines, Slots = [new WidgetSlotConfig { PrimaryMetric = MetricType.CpuLoad }] }]
+        };
+        cfg.TemperatureAlert.FlashInvert = false;
+        var hardware = new FakeHardwareService();
+        await using var scheduler = new ScreenSchedulerService(hardware, new FakeGameSenseClient(), cfg);
+        async Task<byte[]> Step() => (await scheduler.StepOnceAsync(DateTime.UtcNow)).Canvas.ToGameSenseBytes();
+
+        byte[] before = await Step();
+        scheduler.SetPaused(true);
+        hardware.CpuLoad = 77;
+        Assert.Equal(before, await Step());
+
+        hardware.CpuTemp = 99;
+        Assert.True((await scheduler.StepOnceAsync(DateTime.UtcNow)).Alert.IsActive);
+
+        hardware.CpuTemp = 55;
+        scheduler.SetPaused(false);
+        Assert.NotEqual(before, await Step());
+    }
+
+    [Fact]
+    public async Task TextMode_PreviewShowsTextInsteadOfGraphics()
+    {
+        var cfg = ConfigPresets.CreateDefault();
+        cfg.EnablePixelShift = false;
+        await using var scheduler = new ScreenSchedulerService(new FakeHardwareService(), new FakeGameSenseClient(), cfg);
+
+        byte[] bitmap = (await scheduler.StepOnceAsync(DateTime.UtcNow)).Canvas.ToGameSenseBytes();
+        cfg.RenderMode = OledRenderMode.TextFallback;
+        byte[] text = (await scheduler.StepOnceAsync(DateTime.UtcNow)).Canvas.ToGameSenseBytes();
+
+        Assert.Contains(text, b => b != 0);
+        Assert.NotEqual(bitmap, text);
+    }
+
+    [Fact]
     public async Task GameSenseClient_SerializesBitmapAsIntegerJsonArray_NotBase64()
     {
         var requests = new List<(string Url, string Body)>();
@@ -103,13 +144,15 @@ public sealed class SchedulerAndClientTests
 
     private sealed class FakeHardwareService : IHardwareMonitorService
     {
+        public float CpuLoad { get; set; } = 30;
+        public float CpuTemp { get; set; } = 55;
         public bool IsInitialized => true;
         public void Initialize() { }
         public HardwareSnapshot CaptureSnapshot(AppConfig config) => new()
         {
             Timestamp = new DateTime(2026, 12, 20, 12, 0, 0),
-            CpuLoadPercent = 30,
-            CpuTempC = 55,
+            CpuLoadPercent = CpuLoad,
+            CpuTempC = CpuTemp,
             GpuLoadPercent = 40,
             GpuTempC = 60
         };

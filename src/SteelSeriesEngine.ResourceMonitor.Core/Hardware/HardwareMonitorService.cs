@@ -44,6 +44,18 @@ public sealed class HardwareMonitorService : IHardwareMonitorService
         }
     }
 
+    /// <summary>Detects the hardware again, for example after the sensor driver was installed.</summary>
+    public void Reload()
+    {
+        lock (GlobalLhmLock)
+        {
+            if (_disposed) return;
+            _computer?.Close();
+            _computer = null;
+            Initialize();
+        }
+    }
+
     public HardwareSnapshot CaptureSnapshot(AppConfig config)
     {
         lock (GlobalLhmLock)
@@ -164,7 +176,7 @@ public sealed class HardwareMonitorService : IHardwareMonitorService
                 BatteryPercent = batteryPercent,
                 AllSensors = allSensors,
                 GpuDevices = gpuDevices,
-                NetworkInterfaces = networkInterfaces,
+                NetworkInterfaces = NetworkAdapterNames.SelectVisible(networkInterfaces),
                 StorageDrives = storageDrives
             };
         }

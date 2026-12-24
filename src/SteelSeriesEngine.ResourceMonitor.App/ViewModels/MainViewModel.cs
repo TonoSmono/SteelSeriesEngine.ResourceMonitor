@@ -9,6 +9,7 @@ using Microsoft.Win32;
 using SteelSeriesEngine.ResourceMonitor.App.Services;
 using SteelSeriesEngine.ResourceMonitor.Core.GameSense;
 using SteelSeriesEngine.ResourceMonitor.Core.Hardware;
+using SteelSeriesEngine.ResourceMonitor.Core.Localization;
 using SteelSeriesEngine.ResourceMonitor.Core.Models;
 using SteelSeriesEngine.ResourceMonitor.Core.Orchestration;
 using SteelSeriesEngine.ResourceMonitor.Core.Persistence;
@@ -34,7 +35,9 @@ public sealed record SensorDisplayRow(
 
 public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
 {
-    private const string AutoSelectionLabel = "(Automatyczny)";
+    private const string SystemLanguage = "";
+
+    private static Localizer Strings => Localizer.Current;
 
     private readonly ConfigService _configService;
     private readonly HardwareMonitorService _hardware;
@@ -45,35 +48,34 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
 
     private bool _suppressConfigSync;
     private IReadOnlyList<SensorInfo> _latestSensors = [];
+    private RenderedFrame? _lastFrame;
+    private GameSenseConnectionState _connectionState = GameSenseConnectionState.Connecting;
 
     // Static option lists for ComboBoxes
-    public IReadOnlyList<MetricDescriptor> MetricOptions => MetricCatalog.All;
-
-    public IReadOnlyList<EnumOption<LayoutTemplate>> LayoutOptions { get; } =
-        Enum.GetValues<LayoutTemplate>()
-            .Select(l => new EnumOption<LayoutTemplate>(l, MetricCatalog.GetLayoutDisplayName(l)))
-            .ToList();
-
-    public IReadOnlyList<EnumOption<SparklineStyle>> SparklineStyleOptions { get; } =
+    public IReadOnlyList<LocalizedOption<string>> LanguageOptions { get; } =
     [
-        new(SparklineStyle.FilledArea, "Wypełniony obszar"),
-        new(SparklineStyle.Line, "Linia"),
-        new(SparklineStyle.Bars, "Słupki")
+        new(SystemLanguage, "Language_System"),
+        new("uk", () => "Українська"),
+        new("en", () => "English"),
+        new("pl", () => "Polski")
     ];
+
+    public IReadOnlyList<LocalizedOption<MetricType>> MetricOptions { get; } =
+        MetricCatalog.All.Select(m => new LocalizedOption<MetricType>(m.Type, () => m.DisplayName)).ToList();
+
+    public IReadOnlyList<LocalizedOption<LayoutTemplate>> LayoutOptions { get; } =
+        CreateEnumOptions<LayoutTemplate>("Layout");
+
+    public IReadOnlyList<LocalizedOption<SparklineStyle>> SparklineStyleOptions { get; } =
+        CreateEnumOptions<SparklineStyle>("SparklineStyle");
 
     public IReadOnlyList<OledDeviceSpec> DeviceProfileOptions => OledDeviceSpec.All;
 
-    public IReadOnlyList<EnumOption<OledRenderMode>> RenderModeOptions { get; } =
-    [
-        new(OledRenderMode.Bitmap, "Bitmapowy OLED (Zalecany — wykresy, paski, ikony)"),
-        new(OledRenderMode.TextFallback, "Tekstowy GameSense (2 proste linie)")
-    ];
+    public IReadOnlyList<LocalizedOption<OledRenderMode>> RenderModeOptions { get; } =
+        CreateEnumOptions<OledRenderMode>("RenderMode");
 
-    public IReadOnlyList<EnumOption<TemperatureUnit>> TemperatureUnitOptions { get; } =
-    [
-        new(TemperatureUnit.Celsius, "Celsjusz (°C)"),
-        new(TemperatureUnit.Fahrenheit, "Fahrenheit (°F)")
-    ];
+    public IReadOnlyList<LocalizedOption<TemperatureUnit>> TemperatureUnitOptions { get; } =
+        CreateEnumOptions<TemperatureUnit>("TemperatureUnit");
 
     public IReadOnlyList<EnumOption<NetworkSpeedUnit>> NetworkSpeedUnitOptions { get; } =
     [
@@ -87,22 +89,25 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
     public ObservableCollection<ScreenItemViewModel> Screens { get; } = [];
     public ObservableCollection<SensorDisplayRow> FilteredSensors { get; } = [];
     public ObservableCollection<SensorDisplayRow> CustomSensorPickerItems { get; } = [];
-    public ObservableCollection<string> GpuDeviceOptions { get; } = [AutoSelectionLabel];
-    public ObservableCollection<string> NetworkInterfaceOptions { get; } = [AutoSelectionLabel];
-    public ObservableCollection<string> StorageDriveOptions { get; } = [AutoSelectionLabel];
+    public ObservableCollection<LocalizedOption<string?>> GpuDeviceOptions { get; } = [CreateAutoOption()];
+    public ObservableCollection<LocalizedOption<string?>> NetworkInterfaceOptions { get; } = [CreateAutoOption()];
+    public ObservableCollection<LocalizedOption<string?>> StorageDriveOptions { get; } = [CreateAutoOption()];
 
     // Live Preview & Status
     [ObservableProperty] private WriteableBitmap? _oledPreviewBitmap;
     [ObservableProperty] private int _previewDisplayWidth = 512;
     [ObservableProperty] private int _previewDisplayHeight = 160;
-    [ObservableProperty] private string _activeScreenTitle = "Inicjalizacja...";
+    [ObservableProperty] private string _activeScreenTitle = string.Empty;
     [ObservableProperty] private string _activeScreenCounter = "0 / 0";
     [ObservableProperty] private string _secondsRemainingText = "--";
     [ObservableProperty] private bool _isPaused;
     [ObservableProperty] private bool _isSelectedScreenPinned;
-    [ObservableProperty] private string _connectionStatusText = "Łączenie ze SteelSeries GG...";
+    [ObservableProperty] private string _connectionStatusText = string.Empty;
     [ObservableProperty] private Brush _connectionStatusBrush = new SolidColorBrush(Color.FromRgb(245, 158, 11));
-    [ObservableProperty] private string _saveStatusText = "Zapisano";
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(SaveStatusText))]
+    private LocalizedText _saveStatus = new("Save_Saved");
+    public string SaveStatusText => SaveStatus.ToString();
     [ObservableProperty] private bool _isAlertActive;
     [ObservableProperty] private string _alertBannerText = string.Empty;
     [ObservableProperty] private string _currentCpuTempText = "--";
@@ -110,23 +115,32 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
 
     // Admin warning
     public bool IsAdministrator { get; }
-    public bool ShowAdminWarning => !IsAdministrator;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowAdminWarning))]
+    private bool _showDriverWarning = !PawnIoSetup.IsDriverInstalled();
+    public bool CanInstallDriver { get; } = PawnIoSetup.IsBundled();
+    public bool MustDownloadDriver => !CanInstallDriver;
+    public bool ShowAdminWarning => !IsAdministrator && !ShowDriverWarning;
 
     // Editor selection
     [ObservableProperty] private ScreenItemViewModel? _selectedScreen;
     [ObservableProperty] private string _sensorSearchText = string.Empty;
 
     // General Settings (two-way bound)
+    [ObservableProperty] private string _selectedLanguage = SystemLanguage;
     [ObservableProperty] private OledDeviceProfile _deviceProfile;
-    [ObservableProperty] private OledRenderMode _renderMode;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsTextMode))]
+    private OledRenderMode _renderMode;
+    public bool IsTextMode => RenderMode == OledRenderMode.TextFallback;
     [ObservableProperty] private int _refreshIntervalMs;
     [ObservableProperty] private bool _useGlobalScreenDuration;
     [ObservableProperty] private int _globalScreenDurationSeconds;
     [ObservableProperty] private TemperatureUnit _temperatureUnit;
     [ObservableProperty] private NetworkSpeedUnit _networkSpeedUnit;
-    [ObservableProperty] private string _selectedGpuName = AutoSelectionLabel;
-    [ObservableProperty] private string _selectedNetworkInterface = AutoSelectionLabel;
-    [ObservableProperty] private string _selectedStorageDrive = AutoSelectionLabel;
+    [ObservableProperty] private LocalizedOption<string?> _selectedGpu;
+    [ObservableProperty] private LocalizedOption<string?> _selectedNetworkInterface;
+    [ObservableProperty] private LocalizedOption<string?> _selectedStorageDrive;
     [ObservableProperty] private bool _enablePixelShift;
     [ObservableProperty] private int _pixelShiftIntervalMinutes;
     [ObservableProperty] private bool _startMinimizedToTray;
@@ -153,6 +167,12 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
         _configService = new ConfigService();
         var initialConfig = _configService.Load();
         initialConfig.StartWithWindows = WindowsSystemHelper.IsStartupEnabled();
+        Strings.SetLanguage(initialConfig.Language);
+        ScreenNames.Localize(initialConfig);
+
+        _selectedGpu = GpuDeviceOptions[0];
+        _selectedNetworkInterface = NetworkInterfaceOptions[0];
+        _selectedStorageDrive = StorageDriveOptions[0];
 
         _hardware = new HardwareMonitorService();
         _gameSense = new GameSenseClient();
@@ -166,6 +186,8 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
         };
 
         ApplyConfigToViewModel(initialConfig);
+        RefreshLanguage();
+        Strings.LanguageChanged += RefreshLanguage;
 
         _gameSense.StateChanged += OnGameSenseStateChanged;
         _scheduler.FrameRendered += OnFrameRendered;
@@ -180,7 +202,8 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
     {
         return new AppConfig
         {
-            ConfigVersion = 1,
+            ConfigVersion = AppConfig.CurrentVersion,
+            Language = AppLanguage.Normalize(SelectedLanguage),
             DeviceProfile = DeviceProfile,
             RenderMode = RenderMode,
             RefreshIntervalMs = Math.Clamp(RefreshIntervalMs, 250, 5000),
@@ -188,9 +211,9 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
             GlobalScreenDurationSeconds = Math.Clamp(GlobalScreenDurationSeconds, 1, 300),
             TemperatureUnit = TemperatureUnit,
             NetworkSpeedUnit = NetworkSpeedUnit,
-            SelectedGpuName = SelectedGpuName == AutoSelectionLabel ? null : SelectedGpuName,
-            SelectedNetworkInterface = SelectedNetworkInterface == AutoSelectionLabel ? null : SelectedNetworkInterface,
-            SelectedStorageDrive = SelectedStorageDrive == AutoSelectionLabel ? null : SelectedStorageDrive,
+            SelectedGpuName = SelectedGpu.Value,
+            SelectedNetworkInterface = SelectedNetworkInterface.Value,
+            SelectedStorageDrive = SelectedStorageDrive.Value,
             EnablePixelShift = EnablePixelShift,
             PixelShiftIntervalMinutes = Math.Clamp(PixelShiftIntervalMinutes, 1, 60),
             StartMinimizedToTray = StartMinimizedToTray,
@@ -213,6 +236,9 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
         _suppressConfigSync = true;
         try
         {
+            SelectedLanguage = cfg.Language ?? SystemLanguage;
+            ScreenNames.Localize(cfg);
+
             DeviceProfile = cfg.DeviceProfile;
             RenderMode = cfg.RenderMode;
             RefreshIntervalMs = cfg.RefreshIntervalMs;
@@ -220,9 +246,9 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
             GlobalScreenDurationSeconds = cfg.GlobalScreenDurationSeconds;
             TemperatureUnit = cfg.TemperatureUnit;
             NetworkSpeedUnit = cfg.NetworkSpeedUnit;
-            SelectedGpuName = string.IsNullOrWhiteSpace(cfg.SelectedGpuName) ? AutoSelectionLabel : cfg.SelectedGpuName;
-            SelectedNetworkInterface = string.IsNullOrWhiteSpace(cfg.SelectedNetworkInterface) ? AutoSelectionLabel : cfg.SelectedNetworkInterface;
-            SelectedStorageDrive = string.IsNullOrWhiteSpace(cfg.SelectedStorageDrive) ? AutoSelectionLabel : cfg.SelectedStorageDrive;
+            SelectedGpu = FindOrAddDevice(GpuDeviceOptions, cfg.SelectedGpuName);
+            SelectedNetworkInterface = FindOrAddDevice(NetworkInterfaceOptions, cfg.SelectedNetworkInterface);
+            SelectedStorageDrive = FindOrAddDevice(StorageDriveOptions, cfg.SelectedStorageDrive);
             EnablePixelShift = cfg.EnablePixelShift;
             PixelShiftIntervalMinutes = cfg.PixelShiftIntervalMinutes;
             StartMinimizedToTray = cfg.StartMinimizedToTray;
@@ -248,6 +274,40 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
         }
     }
 
+    private static List<LocalizedOption<TEnum>> CreateEnumOptions<TEnum>(string keyPrefix) where TEnum : struct, Enum =>
+        Enum.GetValues<TEnum>().Select(v => new LocalizedOption<TEnum>(v, $"{keyPrefix}_{v}")).ToList();
+
+    private static LocalizedOption<string?> CreateAutoOption() => new(null, "Device_Auto");
+
+    private static LocalizedOption<string?> FindOrAddDevice(ObservableCollection<LocalizedOption<string?>> options, string? name)
+    {
+        if (string.IsNullOrWhiteSpace(name))
+            return options[0];
+
+        var option = options.FirstOrDefault(o => o.Value == name);
+        if (option is null)
+        {
+            option = new LocalizedOption<string?>(name, () => name);
+            options.Add(option);
+        }
+        return option;
+    }
+
+    /// <summary>Re-renders every text that is composed in code; XAML bindings and options refresh themselves.</summary>
+    private void RefreshLanguage()
+    {
+        foreach (var screen in Screens)
+            screen.RefreshLanguage();
+
+        OnPropertyChanged(nameof(SaveStatusText));
+        RefreshConnectionStatus();
+
+        if (_lastFrame is not null)
+            RefreshFrameTexts(_lastFrame);
+        else
+            ActiveScreenTitle = Strings["Status_Initializing"];
+    }
+
     private void OnAnyConfigEdited()
     {
         if (_suppressConfigSync) return;
@@ -256,7 +316,7 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
         _scheduler.UpdateConfig(cfg);
         _ = _scheduler.ForceRenderOnceAsync();
 
-        SaveStatusText = "Zapisywanie...";
+        SaveStatus = new("Save_Saving");
         _saveDebounceTimer.Stop();
         _saveDebounceTimer.Start();
     }
@@ -267,11 +327,11 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
         {
             var cfg = BuildCurrentConfig();
             _configService.Save(cfg);
-            SaveStatusText = $"Zapisano ({DateTime.Now:HH:mm:ss})";
+            SaveStatus = new("Save_SavedAt", $"{DateTime.Now:HH:mm:ss}");
         }
         catch (Exception ex)
         {
-            SaveStatusText = $"Błąd zapisu: {ex.Message}";
+            SaveStatus = new("Save_Error", ex.Message);
         }
     }
 
@@ -279,15 +339,21 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
     {
         _dispatcher.BeginInvoke(() =>
         {
-            (ConnectionStatusText, Color color) = state switch
-            {
-                GameSenseConnectionState.Connected => ($"SteelSeries GG: Połączono ({_gameSense.EndpointUrl})", Color.FromRgb(34, 197, 94)),
-                GameSenseConnectionState.Connecting => ("SteelSeries GG: Łączenie...", Color.FromRgb(245, 158, 11)),
-                GameSenseConnectionState.Error => ($"SteelSeries GG: {error ?? "Błąd połączenia"}", Color.FromRgb(239, 68, 68)),
-                _ => ("SteelSeries GG: Rozłączono", Color.FromRgb(148, 163, 184))
-            };
-            ConnectionStatusBrush = new SolidColorBrush(color);
+            _connectionState = state;
+            RefreshConnectionStatus();
         });
+    }
+
+    private void RefreshConnectionStatus()
+    {
+        (ConnectionStatusText, Color color) = _connectionState switch
+        {
+            GameSenseConnectionState.Connected => (Strings.Format("Connection_Connected", _gameSense.EndpointUrl), Color.FromRgb(34, 197, 94)),
+            GameSenseConnectionState.Connecting => (Strings["Connection_Connecting"], Color.FromRgb(245, 158, 11)),
+            GameSenseConnectionState.Error => (Strings.Format("Connection_Error", _gameSense.LastError ?? Strings["Connection_UnknownError"]), Color.FromRgb(239, 68, 68)),
+            _ => (Strings["Connection_Disconnected"], Color.FromRgb(148, 163, 184))
+        };
+        ConnectionStatusBrush = new SolidColorBrush(color);
     }
 
     private void OnFrameRendered(RenderedFrame frame)
@@ -308,41 +374,52 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
             OledPreviewBitmap.WritePixels(new Int32Rect(0, 0, width, height), bgra, width * 4, 0);
 
             IsPaused = frame.IsPaused;
-            ActiveScreenTitle = frame.Alert.IsActive && TempAlertOverrideScreen
-                ? $"ALARM: {frame.Alert.Title}"
-                : frame.ActiveScreen?.Name ?? "Brak aktywnych ekranów";
-
-            ActiveScreenCounter = frame.EnabledScreenCount > 0
-                ? $"Ekran {frame.ActiveScreenIndex + 1} / {frame.EnabledScreenCount}"
-                : "0 / 0";
-
-            SecondsRemainingText = frame.IsPaused
-                ? "WSTRZYMANO"
-                : IsSelectedScreenPinned
-                    ? "PRZYPIĘTO"
-                    : frame.EnabledScreenCount <= 1
-                        ? "STAŁY"
-                        : $"{frame.SecondsRemaining:0.0} s";
+            _lastFrame = frame;
+            RefreshFrameTexts(frame);
 
             foreach (var s in Screens)
                 s.IsCurrentlyActive = frame.ActiveScreen is not null && s.Id == frame.ActiveScreen.Id;
 
             IsAlertActive = frame.Alert.IsActive;
-            AlertBannerText = frame.Alert.IsActive ? $"{frame.Alert.Title} — {frame.Alert.Detail}" : string.Empty;
-
-            CurrentCpuTempText = frame.Snapshot.CpuTempC is > 0.1f
-                ? $"{frame.Snapshot.CpuTempC.Value:0.0} °C"
-                : "Brak odczytu (uruchom jako Admin)";
-            CurrentGpuTempText = frame.Snapshot.GpuTempC is > 0.1f
-                ? $"{frame.Snapshot.GpuTempC.Value:0.0} °C"
-                : "Brak odczytu";
-
             UpdateHardwareOptionLists(frame.Snapshot);
             _latestSensors = frame.Snapshot.AllSensors;
             RefreshSensorsView();
 
             TrayStateUpdated?.Invoke(frame.IsPaused, ActiveScreenTitle);
         });
+    }
+
+    private void RefreshFrameTexts(RenderedFrame frame)
+    {
+        // Alert.Title is the Latin text drawn on the OLED; the window shows its translation.
+        string alertTitle = frame.Alert.IsActive ? Strings[$"Alert_{frame.Alert.Kind}"] : string.Empty;
+
+        ActiveScreenTitle = frame.Alert.IsActive && TempAlertOverrideScreen
+            ? Strings.Format("Status_Alarm", alertTitle)
+            : Screens.FirstOrDefault(s => s.Id == frame.ActiveScreen?.Id)?.Name
+              ?? frame.ActiveScreen?.Name
+              ?? Strings["Status_NoActiveScreens"];
+
+        ActiveScreenCounter = frame.EnabledScreenCount > 0
+            ? Strings.Format("Status_ScreenCounter", frame.ActiveScreenIndex + 1, frame.EnabledScreenCount)
+            : "0 / 0";
+
+        SecondsRemainingText = frame.IsPaused
+            ? Strings["Status_Paused"]
+            : IsSelectedScreenPinned
+                ? Strings["Status_Pinned"]
+                : frame.EnabledScreenCount <= 1
+                    ? Strings["Status_Fixed"]
+                    : $"{frame.SecondsRemaining:0.0} {Strings["Unit_Seconds"]}";
+
+        AlertBannerText = frame.Alert.IsActive ? $"{alertTitle} — {frame.Alert.Detail}" : string.Empty;
+
+        CurrentCpuTempText = frame.Snapshot.CpuTempC is > 0.1f
+            ? $"{frame.Snapshot.CpuTempC.Value:0.0} °C"
+            : Strings[ShowDriverWarning ? "Status_NoReadingDriver" : IsAdministrator ? "Status_NoReading" : "Status_NoReadingAdmin"];
+        CurrentGpuTempText = frame.Snapshot.GpuTempC is > 0.1f
+            ? $"{frame.Snapshot.GpuTempC.Value:0.0} °C"
+            : Strings["Status_NoReading"];
     }
 
     private void UpdatePreviewDimensions(OledDeviceSpec spec)
@@ -355,22 +432,13 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
     private void UpdateHardwareOptionLists(HardwareSnapshot snapshot)
     {
         foreach (string gpu in snapshot.GpuDevices)
-        {
-            if (!GpuDeviceOptions.Contains(gpu))
-                GpuDeviceOptions.Add(gpu);
-        }
+            FindOrAddDevice(GpuDeviceOptions, gpu);
 
         foreach (string nic in snapshot.NetworkInterfaces)
-        {
-            if (!NetworkInterfaceOptions.Contains(nic))
-                NetworkInterfaceOptions.Add(nic);
-        }
+            FindOrAddDevice(NetworkInterfaceOptions, nic);
 
         foreach (string drive in snapshot.StorageDrives)
-        {
-            if (!StorageDriveOptions.Contains(drive))
-                StorageDriveOptions.Add(drive);
-        }
+            FindOrAddDevice(StorageDriveOptions, drive);
 
         // Update custom sensor picker once or when count changes
         if (CustomSensorPickerItems.Count != snapshot.AllSensors.Count)
@@ -458,13 +526,16 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
         _ = _scheduler.ForceRenderOnceAsync();
     }
 
+    [RelayCommand]
+    private void EnableGraphics() => RenderMode = OledRenderMode.Bitmap;
+
     // Commands — Screen management
     [RelayCommand]
     private void AddScreen()
     {
         var model = new ScreenConfig
         {
-            Name = $"Ekran {Screens.Count + 1}",
+            Name = Strings.Format("Screen_Numbered", Screens.Count + 1),
             Enabled = true,
             DurationSeconds = 5,
             Layout = LayoutTemplate.TwoLines,
@@ -572,8 +643,8 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
     {
         var dialog = new SaveFileDialog
         {
-            Title = "Eksportuj konfigurację SteelSeriesEngine.ResourceMonitor",
-            Filter = "Pliki JSON (*.json)|*.json",
+            Title = Strings["Dialog_ExportTitle"],
+            Filter = $"{Strings["Dialog_JsonFiles"]} (*.json)|*.json",
             FileName = "steelseries-resource-monitor-config.json"
         };
 
@@ -582,11 +653,11 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
             try
             {
                 _configService.ExportTo(BuildCurrentConfig(), dialog.FileName);
-                SaveStatusText = "Wyeksportowano konfigurację";
+                SaveStatus = new("Save_Exported");
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Nie udało się wyeksportować pliku:\n{ex.Message}", "Błąd eksportu", MessageBoxButton.OK, MessageBoxImage.Error);
+                MessageBox.Show(Strings.Format("Dialog_ExportFailed", ex.Message), Strings["Dialog_ExportFailedTitle"], MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
     }
@@ -596,8 +667,8 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
     {
         var dialog = new OpenFileDialog
         {
-            Title = "Importuj konfigurację SteelSeriesEngine.ResourceMonitor",
-            Filter = "Pliki JSON (*.json)|*.json"
+            Title = Strings["Dialog_ImportTitle"],
+            Filter = $"{Strings["Dialog_JsonFiles"]} (*.json)|*.json"
         };
 
         if (dialog.ShowDialog() == true)
@@ -605,13 +676,14 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
             try
             {
                 var imported = _configService.ImportFrom(dialog.FileName);
+                imported.Language ??= AppLanguage.Normalize(SelectedLanguage);
                 ApplyConfigToViewModel(imported);
                 OnAnyConfigEdited();
-                SaveStatusText = "Zaimportowano konfigurację";
+                SaveStatus = new("Save_Imported");
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Nie udało się zaimportować pliku:\n{ex.Message}", "Błąd importu", MessageBoxButton.OK, MessageBoxImage.Error);
+                MessageBox.Show(Strings.Format("Dialog_ImportFailed", ex.Message), Strings["Dialog_ImportFailedTitle"], MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
     }
@@ -620,16 +692,35 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
     private void ResetDefaults()
     {
         var result = MessageBox.Show(
-            "Przywrócić wszystkie ekrany i ustawienia do wartości domyślnych?",
-            "Przywróć domyślne",
+            Strings["Dialog_ResetConfirm"],
+            Strings["Dialog_ResetTitle"],
             MessageBoxButton.YesNo,
             MessageBoxImage.Question);
 
         if (result == MessageBoxResult.Yes)
         {
-            ApplyConfigToViewModel(ConfigPresets.CreateDefault());
+            var defaults = ConfigPresets.CreateDefault();
+            defaults.Language = AppLanguage.Normalize(SelectedLanguage);
+            ApplyConfigToViewModel(defaults);
             OnAnyConfigEdited();
         }
+    }
+
+    [RelayCommand]
+    private void OpenDriverSite() => WindowsSystemHelper.OpenUrl(PawnIoSetup.Website);
+
+    [RelayCommand]
+    private async Task InstallDriverAsync()
+    {
+        var result = await PawnIoSetup.RunAsync();
+        if (result == PawnIoSetupResult.NotInstalled) return;
+
+        ShowDriverWarning = false;
+        if (result == PawnIoSetupResult.RestartRequired)
+            MessageBox.Show(Strings["Driver_RestartWindows"], "SteelSeriesEngine.ResourceMonitor", MessageBoxButton.OK, MessageBoxImage.Information);
+        else if (IsAdministrator)
+            await Task.Run(_hardware.Reload);
+        // Without admin rights the banner now offers to restart elevated, which opens the driver as well.
     }
 
     [RelayCommand]
@@ -652,6 +743,12 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
 
     partial void OnSensorSearchTextChanged(string value) => RefreshSensorsView();
 
+    partial void OnSelectedLanguageChanged(string value)
+    {
+        Strings.SetLanguage(value);
+        OnAnyConfigEdited();
+    }
+
     partial void OnDeviceProfileChanged(OledDeviceProfile value)
     {
         UpdatePreviewDimensions(OledDeviceSpec.FromProfile(value));
@@ -663,9 +760,9 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
     partial void OnGlobalScreenDurationSecondsChanged(int value) => OnAnyConfigEdited();
     partial void OnTemperatureUnitChanged(TemperatureUnit value) => OnAnyConfigEdited();
     partial void OnNetworkSpeedUnitChanged(NetworkSpeedUnit value) => OnAnyConfigEdited();
-    partial void OnSelectedGpuNameChanged(string value) => OnAnyConfigEdited();
-    partial void OnSelectedNetworkInterfaceChanged(string value) => OnAnyConfigEdited();
-    partial void OnSelectedStorageDriveChanged(string value) => OnAnyConfigEdited();
+    partial void OnSelectedGpuChanged(LocalizedOption<string?> value) => OnAnyConfigEdited();
+    partial void OnSelectedNetworkInterfaceChanged(LocalizedOption<string?> value) => OnAnyConfigEdited();
+    partial void OnSelectedStorageDriveChanged(LocalizedOption<string?> value) => OnAnyConfigEdited();
     partial void OnEnablePixelShiftChanged(bool value) => OnAnyConfigEdited();
     partial void OnPixelShiftIntervalMinutesChanged(int value) => OnAnyConfigEdited();
     partial void OnStartMinimizedToTrayChanged(bool value) => OnAnyConfigEdited();
@@ -688,6 +785,7 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
         _saveDebounceTimer.Stop();
         PersistConfigNow();
 
+        Strings.LanguageChanged -= RefreshLanguage;
         _gameSense.StateChanged -= OnGameSenseStateChanged;
         _scheduler.FrameRendered -= OnFrameRendered;
 

@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
+using SteelSeriesEngine.ResourceMonitor.Core.Localization;
 using SteelSeriesEngine.ResourceMonitor.Core.Models;
 
 namespace SteelSeriesEngine.ResourceMonitor.App.ViewModels;
@@ -10,7 +11,7 @@ public sealed partial class WidgetSlotViewModel : ObservableObject
     private bool _suppressNotification;
 
     public int SlotIndex { get; }
-    public string SlotHeader => $"Pole #{SlotIndex + 1}";
+    public string SlotHeader => Localizer.Current.Format("Screen_SlotHeader", SlotIndex + 1);
 
     [ObservableProperty] private MetricType _primaryMetric;
     [ObservableProperty] private MetricType _secondaryMetric;
@@ -45,6 +46,8 @@ public sealed partial class WidgetSlotViewModel : ObservableObject
 
         _suppressNotification = false;
     }
+
+    public void RefreshLanguage() => OnPropertyChanged(nameof(SlotHeader));
 
     public void UpdateCapabilitiesForLayout(LayoutTemplate layout)
     {
@@ -88,6 +91,7 @@ public sealed partial class WidgetSlotViewModel : ObservableObject
 public sealed partial class ScreenItemViewModel : ObservableObject
 {
     private readonly Action _onChanged;
+    private readonly EditableScreenName _screenName;
     private bool _suppressNotification;
 
     public string Id { get; }
@@ -104,7 +108,7 @@ public sealed partial class ScreenItemViewModel : ObservableObject
     public ObservableCollection<WidgetSlotViewModel> Slots { get; } = [];
 
     public string LayoutDisplayName => MetricCatalog.GetLayoutDisplayName(Layout);
-    public string SummaryLine => $"{LayoutDisplayName}  •  {DurationSeconds}s";
+    public string SummaryLine => $"{LayoutDisplayName}  •  {DurationSeconds}{Localizer.Current["Unit_Seconds"]}";
 
     public ScreenItemViewModel(ScreenConfig model, Action onChanged)
     {
@@ -112,6 +116,7 @@ public sealed partial class ScreenItemViewModel : ObservableObject
         _onChanged = onChanged;
         _suppressNotification = true;
 
+        _screenName = new EditableScreenName(model.Name, model.NameKey);
         Name = model.Name;
         Enabled = model.Enabled;
         DurationSeconds = Math.Clamp(model.DurationSeconds, 1, 300);
@@ -136,7 +141,8 @@ public sealed partial class ScreenItemViewModel : ObservableObject
     public ScreenConfig ToModel() => new()
     {
         Id = Id,
-        Name = string.IsNullOrWhiteSpace(Name) ? "Ekran" : Name.Trim(),
+        Name = string.IsNullOrWhiteSpace(Name) ? Localizer.Current["Screen_Fallback"] : Name.Trim(),
+        NameKey = _screenName.Key,
         Enabled = Enabled,
         DurationSeconds = Math.Clamp(DurationSeconds, 1, 300),
         Layout = Layout,
@@ -146,7 +152,25 @@ public sealed partial class ScreenItemViewModel : ObservableObject
         Slots = Slots.Select(s => s.ToModel()).ToList()
     };
 
-    partial void OnNameChanged(string value) => Notify();
+    /// <summary>Updates texts after a language change; the owner saves the config once for all screens.</summary>
+    public void RefreshLanguage()
+    {
+        _suppressNotification = true;
+        _screenName.Relocalize();
+        Name = _screenName.Text;
+        _suppressNotification = false;
+
+        OnPropertyChanged(nameof(LayoutDisplayName));
+        OnPropertyChanged(nameof(SummaryLine));
+        foreach (var slot in Slots)
+            slot.RefreshLanguage();
+    }
+
+    partial void OnNameChanged(string value)
+    {
+        _screenName.Rename(value);
+        Notify();
+    }
     partial void OnEnabledChanged(bool value) => Notify();
     partial void OnDurationSecondsChanged(int value)
     {

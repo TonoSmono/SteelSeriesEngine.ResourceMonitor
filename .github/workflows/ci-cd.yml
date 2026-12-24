@@ -33,51 +33,17 @@ jobs:
       - name: Run Unit & System E2E Tests
         run: dotnet test SteelSeriesEngine.ResourceMonitor.sln --configuration Release --no-build --filter "Category!=RealHardware" --verbosity normal
 
-      - name: Publish win-x64 Standalone (Self-Contained Single File)
-        run: |
-          dotnet publish src/SteelSeriesEngine.ResourceMonitor.App/SteelSeriesEngine.ResourceMonitor.App.csproj `
-            -c Release `
-            -r win-x64 `
-            --self-contained true `
-            -p:PublishSingleFile=true `
-            -p:IncludeNativeLibrariesForSelfExtract=true `
-            -p:DebugType=none `
-            -p:DebugSymbols=false `
-            -o publish/win-x64-standalone
-
-      - name: Publish win-x64 Framework-Dependent (Lightweight)
-        run: |
-          dotnet publish src/SteelSeriesEngine.ResourceMonitor.App/SteelSeriesEngine.ResourceMonitor.App.csproj `
-            -c Release `
-            -r win-x64 `
-            --self-contained false `
-            -p:PublishSingleFile=true `
-            -p:DebugType=none `
-            -p:DebugSymbols=false `
-            -o publish/win-x64-framework-dependent
-
-      - name: Package release archives & SHA256 checksums
+      - name: Package standalone (.NET + PawnIO setup) and lightweight zips with SHA256 checksums
         shell: pwsh
         run: |
-          New-Item -ItemType Directory -Force -Path dist | Out-Null
           $ver = if ($env:GITHUB_REF_TYPE -eq 'tag') { $env:GITHUB_REF_NAME } else { "dev-$($env:GITHUB_SHA.Substring(0,7))" }
-          $standaloneZip = "dist/SteelSeriesEngine.ResourceMonitor-$ver-win-x64-standalone.zip"
-          $lightZip      = "dist/SteelSeriesEngine.ResourceMonitor-$ver-win-x64.zip"
-
-          Compress-Archive -Path "publish/win-x64-standalone/*" -DestinationPath $standaloneZip -Force
-          Compress-Archive -Path "publish/win-x64-framework-dependent/*" -DestinationPath $lightZip -Force
-
-          $hashes = Get-ChildItem dist/*.zip | ForEach-Object {
-            $h = (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
-            "$h  $($_.Name)"
-          }
-          $hashes | Out-File -FilePath dist/SHA256SUMS.txt -Encoding utf8
+          ./scripts/package.ps1 -Version $ver
 
       - name: Upload build artifacts
         uses: actions/upload-artifact@v4
         with:
           name: release-packages
-          path: dist/*
+          path: publish/dist/*
 
   release:
     needs: build-and-test
