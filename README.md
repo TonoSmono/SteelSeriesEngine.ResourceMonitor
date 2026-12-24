@@ -2,8 +2,6 @@
 
 A **.NET 10 (WPF)** Windows desktop application with System Tray support that monitors system telemetry and renders customizable layouts directly onto the OLED display of compatible SteelSeries devices (default: **Apex Pro `128×40`**) via the SteelSeries GG (GameSense) API.
 
-This is a fork of [mmadej20/SteelSeriesEngine.ResourceMonitor](https://github.com/mmadej20/SteelSeriesEngine.ResourceMonitor) that adds English, Ukrainian and Polish interface languages, a package with the PawnIO setup and a number of fixes.
-
 ## Features
 
 - **Interface Languages**: English, Ukrainian and Polish, switched in Settings without a restart (system language by default).
